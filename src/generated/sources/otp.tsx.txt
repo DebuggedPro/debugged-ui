@@ -110,7 +110,8 @@ function useSpan(ref: React.RefObject<HTMLElement | null>, sel: string, i: numbe
 
 /* ================= OTP ================= */
 function Otp({ v, label: labelProp, note: noteProp }: { v: Variant; label?: string; note?: string }) {
-  const label = labelProp ?? useOpt("Label", "Enter the code we sent to your phone"), note = noteProp ?? useOpt("Note under the boxes", "Try 123456. Any other code shakes.");
+  const optLabel = useOpt("Label", "Enter the code we sent to your phone"), optNote = useOpt("Note under the boxes", "Try 123456. Any other code shakes.");
+  const label = labelProp ?? optLabel, note = noteProp ?? optNote;
   const count = Math.max(4, Math.min(8, Math.round(useOpt("Number of boxes", 6)))), split = useFlag("Split into two groups", false), stretch = useOpt("How far the ring stretches", 0.5);
   const k = useSpeed();
   const good = "12345678".slice(0, count).replace(/(\d)$/, (d) => d); // 123456 for six boxes

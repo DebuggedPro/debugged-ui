@@ -143,11 +143,13 @@ function useSpan(ref: React.RefObject<HTMLElement | null>, sel: string, i: numbe
 const SEG_OPTS = ["List", "Board", "Calendar", "Timeline", "Gallery"];
 
 function Seg({ v, choices, onPick, initial = 1 }: { v: Variant; choices?: string[]; onPick?: (i: number) => void; initial?: number }) {
-  const count = choices?.length ? choices.length : Math.max(2, Math.min(5, Number(useOpt("Options", "3"))));
+  const optCount = useOpt("Options", "3");
+  const count = choices?.length ? choices.length : Math.max(2, Math.min(5, Number(optCount)));
   const speed = useOpt("Marker speed", 230), back = useOpt("Back edge speed (lower trails more)", 150), stretch = useOpt("Stretch while moving", 0.28);
   const pull = useOpt("Pull towards the cursor", 0.25), light = useOpt("Light that follows the cursor", 0.35), drop = useFlag("Drop under the option you point at");
   const opts = choices?.length ? choices : SEG_OPTS.slice(0, count);
   const [i, setI] = useState(initial);
+  const group = useId();
   const pick = (n: number) => { const next = Math.max(0, Math.min(opts.length - 1, n)); setI(next); onPick?.(next); };
   const [hover, setHover] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -166,7 +168,7 @@ function Seg({ v, choices, onPick, initial = 1 }: { v: Variant; choices?: string
       <motion.span className="p-seg__mark" style={{ x: left, width: w }} aria-hidden="true" />
       {opts.map((o, k) => (
         <label key={o} className={i === k ? "on" : ""} onPointerEnter={() => setHover(k)}>
-          <input type="radio" name={`seg-${v}`} checked={i === k} onChange={() => pick(k)} />
+          <input type="radio" name={`seg-${v}-${group}`} checked={i === k} onChange={() => pick(k)} />
           <span>{o}</span>
           {drop && <motion.i className="p-seg__drop" animate={{ opacity: hover === k && i !== k ? 1 : 0, scale: hover === k && i !== k ? 1 : 0.2 }} transition={{ type: "spring", stiffness: 500, damping: 26 }} />}
         </label>
@@ -177,8 +179,9 @@ function Seg({ v, choices, onPick, initial = 1 }: { v: Variant; choices?: string
 
 /* ================= Merging chips ================= */
 function Chips({ v, label: labelProp, options }: { v: Variant; label?: string; options?: string }) {
-  const label = labelProp ?? useOpt("Label above the chips", "Sizes in stock");
-  const opts = (options ?? useOpt("Options", "Small, Medium, Large, Extra large")).split(",").map((s) => s.trim()).filter(Boolean);
+  const optLabel = useOpt("Label above the chips", "Sizes in stock"), optList = useOpt("Options", "Small, Medium, Large, Extra large");
+  const label = labelProp ?? optLabel;
+  const opts = (options ?? optList).split(",").map((s) => s.trim()).filter(Boolean);
   const join = useFlag("Chosen neighbours join"), speed = useOpt("Filling speed", 12), swell = useOpt("Swell towards the cursor", 3), sheen = useOpt("Sheen that follows the cursor", 0.35);
   const k = useSpeed();
   const [on, setOn] = useState<boolean[]>(() => opts.map((_, i) => i === 1 || i === 2));

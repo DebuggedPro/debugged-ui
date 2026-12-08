@@ -3016,6 +3016,22 @@ export const PANELS: Record<string, Panel> = {
   text("Switch 1", "Email me product updates"), text("Switch 2", "Weekly summary"), text("Switch 3", "Offers from partners"),
   text("Button", "Save settings"),
  ]),
+ "site-loader": {
+  "groups": [
+   { "title": "Loader", "rows": [
+     { "name": "Type", "kind": "seg", "opts": ["Full screen", "Spinner", "Skeleton"] },
+     { "name": "Mark", "kind": "seg", "opts": ["Web", "Ring", "Counter"] },
+     { "name": "Brand", "kind": "text", "def": "DUI" },
+     { "name": "Messages", "kind": "text", "def": "Loading fonts, Fetching data, Almost there" }
+   ] },
+   { "title": "Colour", "rows": [{ "name": "Colour", "kind": "swatch", "def": "" }] },
+   { "title": "Timing", "rows": [
+     { "name": "Load time", "kind": "range", "min": 800, "max": 6000, "step": 100, "def": 2400, "unit": "ms" },
+     { "name": "Animation speed", "kind": "range", "min": 0.5, "max": 2, "step": 0.1, "def": 1, "unit": "×" },
+     { "name": "Shimmer", "kind": "check", "def": "On" }
+   ] }
+  ]
+ },
  "default": {
   "groups": [
    {

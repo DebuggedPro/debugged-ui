@@ -4,7 +4,7 @@
  * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
  * The styles are inside the file, so there is nothing else to import.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 
 const VARIANTS = ["filled", "bordered"] as const;
@@ -107,13 +107,15 @@ function useSpan(ref: React.RefObject<HTMLElement | null>, sel: string, i: numbe
 
 /* ================= Dropdown select ================= */
 function Select({ v, initial, label: labelProp, options }: { v: Variant; initial: number; label?: string; options?: string }) {
-  const label = labelProp ?? useOpt("Label", "Country");
-  const opts = lines(options ?? useOpt("Options, one per line. Add a hint after |", "India|+91\nUnited States|+1\nUnited Kingdom|+44\nGermany|+49\nJapan|+81\nBrazil|+55\nCanada|+1\nAustralia|+61\nSingapore|+65"));
+  const optLabel = useOpt("Label", "Country"), optList = useOpt("Options, one per line. Add a hint after |", "India|+91\nUnited States|+1\nUnited Kingdom|+44\nGermany|+49\nJapan|+81\nBrazil|+55\nCanada|+1\nAustralia|+61\nSingapore|+65");
+  const label = labelProp ?? optLabel;
+  const opts = lines(options ?? optList);
   const liquid = useOpt("How liquid the opening is", 0.6), pull = useOpt("Marker pull towards the cursor", 0.25);
   const k = useSpeed();
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(Math.min(initial, opts.length - 1));
   const [hi, setHi] = useState(i);
+  const lid = `${v}-sel-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const ref = useRef<HTMLDivElement>(null), list = useRef<HTMLUListElement>(null);
   useEffect(() => { if (!open) return; const off = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); }; addEventListener("pointerdown", off); return () => removeEventListener("pointerdown", off); }, [open]);
   const span = useSpan(list, "li", Math.min(hi, opts.length - 1), "y", [open, opts.length]);
@@ -123,8 +125,8 @@ function Select({ v, initial, label: labelProp, options }: { v: Variant; initial
   const my = useTransform([a, nudge], ([x, n]: number[]) => x + n);
   return (
     <div className={`p-sel ${v}`} ref={ref}>
-      <span className="p-sel__label" id={`${v}-sel-l`}>{label}</span>
-      <button type="button" className="p-sel__trigger" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={`${v}-sel-l`} onClick={() => { setOpen(!open); setHi(i); }}
+      <span className="p-sel__label" id={lid}>{label}</span>
+      <button type="button" className="p-sel__trigger" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={lid} onClick={() => { setOpen(!open); setHi(i); }}
         onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); if (!open) setOpen(true); else setHi((h) => Math.min(opts.length - 1, h + 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); } if (e.key === "Enter" && open) { e.preventDefault(); setI(hi); setOpen(false); } if (e.key === "Escape") setOpen(false); }}>
         <span className="p-sel__value">{opts[i]?.[0]}</span>
         <motion.svg viewBox="0 0 16 16" aria-hidden="true" animate={{ rotate: open ? 180 : 0 }} transition={fast({ type: "spring" as const, stiffness: 500, damping: 30 }, k)}><path d="M4 6l4 4 4-4" /></motion.svg>

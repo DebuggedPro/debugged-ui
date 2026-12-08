@@ -86,11 +86,13 @@ export function ActionButtonPage() {
 /* ================= Segmented Control ================= */
 const SEG_OPTS = ["List", "Board", "Calendar", "Timeline", "Gallery"];
 export function Seg({ v, choices, onPick, initial = 1 }: { v: Variant; choices?: string[]; onPick?: (i: number) => void; initial?: number }) {
-  const count = choices?.length ? choices.length : Math.max(2, Math.min(5, Number(useOpt("Options", "3"))));
+  const optCount = useOpt("Options", "3");
+  const count = choices?.length ? choices.length : Math.max(2, Math.min(5, Number(optCount)));
   const speed = useOpt("Marker speed", 230), back = useOpt("Back edge speed (lower trails more)", 150), stretch = useOpt("Stretch while moving", 0.28);
   const pull = useOpt("Pull towards the cursor", 0.25), light = useOpt("Light that follows the cursor", 0.35), drop = useFlag("Drop under the option you point at");
   const opts = choices?.length ? choices : SEG_OPTS.slice(0, count);
   const [i, setI] = useState(initial);
+  const group = useId();
   const pick = (n: number) => { const next = Math.max(0, Math.min(opts.length - 1, n)); setI(next); onPick?.(next); };
   const [hover, setHover] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -109,7 +111,7 @@ export function Seg({ v, choices, onPick, initial = 1 }: { v: Variant; choices?:
       <motion.span className="p-seg__mark" style={{ x: left, width: w }} aria-hidden="true" />
       {opts.map((o, k) => (
         <label key={o} className={i === k ? "on" : ""} onPointerEnter={() => setHover(k)}>
-          <input type="radio" name={`seg-${v}`} checked={i === k} onChange={() => pick(k)} />
+          <input type="radio" name={`seg-${v}-${group}`} checked={i === k} onChange={() => pick(k)} />
           <span>{o}</span>
           {drop && <motion.i className="p-seg__drop" animate={{ opacity: hover === k && i !== k ? 1 : 0, scale: hover === k && i !== k ? 1 : 0.2 }} transition={{ type: "spring", stiffness: 500, damping: 26 }} />}
         </label>
@@ -366,13 +368,15 @@ export function CheckboxRadioPage() { return <Pair>{(v) => <Checks v={v} />}</Pa
 
 /* ================= Dropdown select ================= */
 export function Select({ v, initial, label: labelProp, options }: { v: Variant; initial: number; label?: string; options?: string }) {
-  const label = labelProp ?? useOpt("Label", "Country");
-  const opts = lines(options ?? useOpt("Options, one per line. Add a hint after |", "India|+91\nUnited States|+1\nUnited Kingdom|+44\nGermany|+49\nJapan|+81\nBrazil|+55\nCanada|+1\nAustralia|+61\nSingapore|+65"));
+  const optLabel = useOpt("Label", "Country"), optList = useOpt("Options, one per line. Add a hint after |", "India|+91\nUnited States|+1\nUnited Kingdom|+44\nGermany|+49\nJapan|+81\nBrazil|+55\nCanada|+1\nAustralia|+61\nSingapore|+65");
+  const label = labelProp ?? optLabel;
+  const opts = lines(options ?? optList);
   const liquid = useOpt("How liquid the opening is", 0.6), pull = useOpt("Marker pull towards the cursor", 0.25);
   const k = useSpeed();
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(Math.min(initial, opts.length - 1));
   const [hi, setHi] = useState(i);
+  const lid = `${v}-sel-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const ref = useRef<HTMLDivElement>(null), list = useRef<HTMLUListElement>(null);
   useEffect(() => { if (!open) return; const off = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); }; addEventListener("pointerdown", off); return () => removeEventListener("pointerdown", off); }, [open]);
   const span = useSpan(list, "li", Math.min(hi, opts.length - 1), "y", [open, opts.length]);
@@ -382,8 +386,8 @@ export function Select({ v, initial, label: labelProp, options }: { v: Variant; 
   const my = useTransform([a, nudge], ([x, n]: number[]) => x + n);
   return (
     <div className={`p-sel ${v}`} ref={ref}>
-      <span className="p-sel__label" id={`${v}-sel-l`}>{label}</span>
-      <button type="button" className="p-sel__trigger" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={`${v}-sel-l`} onClick={() => { setOpen(!open); setHi(i); }}
+      <span className="p-sel__label" id={lid}>{label}</span>
+      <button type="button" className="p-sel__trigger" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={lid} onClick={() => { setOpen(!open); setHi(i); }}
         onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); if (!open) setOpen(true); else setHi((h) => Math.min(opts.length - 1, h + 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); } if (e.key === "Enter" && open) { e.preventDefault(); setI(hi); setOpen(false); } if (e.key === "Escape") setOpen(false); }}>
         <span className="p-sel__value">{opts[i]?.[0]}</span>
         <motion.svg viewBox="0 0 16 16" aria-hidden="true" animate={{ rotate: open ? 180 : 0 }} transition={fast({ type: "spring" as const, stiffness: 500, damping: 30 }, k)}><path d="M4 6l4 4 4-4" /></motion.svg>
@@ -411,7 +415,8 @@ export function DropdownSelectPage() { return <Pair>{(v) => <Select v={v} initia
 
 /* ================= OTP ================= */
 export function Otp({ v, label: labelProp, note: noteProp }: { v: Variant; label?: string; note?: string }) {
-  const label = labelProp ?? useOpt("Label", "Enter the code we sent to your phone"), note = noteProp ?? useOpt("Note under the boxes", "Try 123456. Any other code shakes.");
+  const optLabel = useOpt("Label", "Enter the code we sent to your phone"), optNote = useOpt("Note under the boxes", "Try 123456. Any other code shakes.");
+  const label = labelProp ?? optLabel, note = noteProp ?? optNote;
   const count = Math.max(4, Math.min(8, Math.round(useOpt("Number of boxes", 6)))), split = useFlag("Split into two groups", false), stretch = useOpt("How far the ring stretches", 0.5);
   const k = useSpeed();
   const good = "12345678".slice(0, count).replace(/(\d)$/, (d) => d); // 123456 for six boxes
@@ -450,8 +455,9 @@ export function OtpPage() { return <Pair>{(v) => <Otp v={v} />}</Pair>; }
 
 /* ================= Merging chips ================= */
 export function Chips({ v, label: labelProp, options }: { v: Variant; label?: string; options?: string }) {
-  const label = labelProp ?? useOpt("Label above the chips", "Sizes in stock");
-  const opts = (options ?? useOpt("Options", "Small, Medium, Large, Extra large")).split(",").map((s) => s.trim()).filter(Boolean);
+  const optLabel = useOpt("Label above the chips", "Sizes in stock"), optList = useOpt("Options", "Small, Medium, Large, Extra large");
+  const label = labelProp ?? optLabel;
+  const opts = (options ?? optList).split(",").map((s) => s.trim()).filter(Boolean);
   const join = useFlag("Chosen neighbours join"), speed = useOpt("Filling speed", 12), swell = useOpt("Swell towards the cursor", 3), sheen = useOpt("Sheen that follows the cursor", 0.35);
   const k = useSpeed();
   const [on, setOn] = useState<boolean[]>(() => opts.map((_, i) => i === 1 || i === 2));

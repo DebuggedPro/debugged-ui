@@ -64,6 +64,18 @@ export const ITEMS: Item[] = [
     "note": ""
   },
   {
+    "id": "site-loader",
+    "num": "38",
+    "name": "Site Loader",
+    "category": "Feedback",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "Everything a site needs while it loads. A full-screen cover with your brand, a counter and a status line that wipes away when the page is ready; ring and dot spinners for buttons and rows; and skeleton placeholders that shimmer until the content arrives.",
+    "summary": "A full-screen preloader, inline spinners and shimmering skeletons.",
+    "note": "Pick a type in the settings, then press Replay or Load more."
+  },
+  {
     "id": "glass-tab-bar",
     "num": "19",
     "name": "Glass Tab Bar",

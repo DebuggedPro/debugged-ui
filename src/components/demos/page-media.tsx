@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { Pair, useFlag, useOpt, useSpeed, type Variant } from "./shared";
+import { OptsCtx, Pair, useFlag, useOpt, useSpeed, type Variant } from "./shared";
 
 /* ================= Fire Cursor: a small ring of fire follows the pointer and leaves a short smear ================= */
 export function FireCursorPage() {
@@ -394,3 +394,127 @@ export function LiquidGalleryPage() {
     </div>
   );
 }
+
+/* ================= Site Loader: a full-screen preloader, inline spinners and skeleton placeholders ================= */
+/** A ring spinner for buttons, rows and cards. */
+export function Spinner({ size = 20, label = "Loading" }: { size?: number; label?: string }) {
+  return (
+    <span className="p-ring" role="status" aria-label={label} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle className="p-ring__track" cx="12" cy="12" r="9.5" /><circle className="p-ring__arc" cx="12" cy="12" r="9.5" pathLength={100} /></svg>
+    </span>
+  );
+}
+/** Three dots that take turns, for "typing" or "syncing". */
+export function Dots({ label = "Loading" }: { label?: string }) {
+  return (<span className="p-dots" role="status" aria-label={label}><i /><i /><i /></span>);
+}
+/** A placeholder bar with a soft shimmer. */
+export function Skel({ w = "100%", h = 12, r = 6 }: { w?: number | string; h?: number; r?: number }) {
+  return <span className="p-skel" aria-hidden="true" style={{ width: w, height: h, borderRadius: r }} />;
+}
+/** Progress that eases toward 100% over `ms`, slowing near the end like a real page load. */
+export function useLoadProgress(run: number, ms: number) {
+  const [pct, setPct] = useState(0);
+  useEffect(() => {
+    let raf = 0; const t0 = performance.now(); setPct(0);
+    const tick = (now: number) => { const p = Math.min(1, (now - t0) / ms); const e = p < 0.8 ? (p / 0.8) * 0.9 : 0.9 + ((p - 0.8) / 0.2) * 0.1; setPct(Math.round(e * 100)); if (p < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+  }, [run, ms]);
+  return pct;
+}
+/** The full-screen cover: brand mark, a counter, a bar and a status line. Covers its nearest positioned parent. */
+export function Preloader({ v, pct, brand, messages, mark }: { v: Variant; pct: number; brand: string; messages: string[]; mark: string }) {
+  const outer = useContext(OptsCtx);
+  const accent = String(outer["Colour"] ?? "");
+  const ink = v === "filled" ? (accent && accent !== "#F5B800" ? "#FFFFFF" : "#1D1D1F") : (accent || "#F5F5F7");
+  const msg = messages.length ? messages[Math.min(messages.length - 1, Math.floor((pct / 100) * messages.length))] : "";
+  return (
+    <motion.div className={`p-pre ${v}`} role="progressbar" aria-label={`Loading ${brand}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
+      initial={{ opacity: 1 }} exit={{ clipPath: "inset(0 0 100% 0)", transition: { duration: 0.6, ease: [0.7, 0, 0.2, 1] } }} style={{ clipPath: "inset(0 0 0% 0)" }}>
+      <div className="p-pre__mark">
+        {mark === "Web" && <OptsCtx.Provider value={{ ...outer, "Loader size": 84, Colour: ink }}><Web v={v} /></OptsCtx.Provider>}
+        {mark === "Ring" && <Spinner size={44} label={`Loading ${brand}`} />}
+        <b className="p-pre__brand">{brand}</b>
+      </div>
+      <div className="p-pre__foot">
+        <span className="p-pre__count">{pct}<sup>%</sup></span>
+        <span className="p-pre__msg">{msg}</span>
+        <span className="p-pre__bar"><motion.i animate={{ scaleX: pct / 100 }} transition={{ type: "spring", stiffness: 220, damping: 30 }} /></span>
+      </div>
+    </motion.div>
+  );
+}
+const splitList = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+function FullScreenLoad({ v }: { v: Variant }) {
+  const brand = useOpt("Brand", "DUI"), messages = splitList(useOpt("Messages", "Loading fonts, Fetching data, Almost there")), mark = useOpt<string>("Mark", "Web");
+  const k = useSpeed(), ms = useOpt("Load time", 2400) / k;
+  const [run, setRun] = useState(0);
+  const pct = useLoadProgress(run, ms);
+  const [shown, setShown] = useState(true);
+  useEffect(() => { setShown(true); }, [run]);
+  useEffect(() => { if (pct >= 100) { const t = setTimeout(() => setShown(false), 260); return () => clearTimeout(t); } }, [pct]);
+  return (
+    <div className="p-sl">
+      <div className="p-sl__frame">
+        <div className="p-sl__site" aria-hidden={shown}>
+          <div className="p-sl__nav"><b>{brand}</b><span /><span /><span /></div>
+          <motion.h4 initial={false} animate={{ opacity: shown ? 0 : 1, y: shown ? 12 : 0 }} transition={{ delay: 0.25, type: "spring", stiffness: 260, damping: 26 }}>Your site is ready.</motion.h4>
+          <motion.p initial={false} animate={{ opacity: shown ? 0 : 1, y: shown ? 12 : 0 }} transition={{ delay: 0.35, type: "spring", stiffness: 260, damping: 26 }}>Everything loaded in the background while the cover held the stage.</motion.p>
+          <div className="p-sl__tiles"><i /><i /><i /></div>
+        </div>
+        <AnimatePresence>{shown && <Preloader key={run} v={v} pct={pct} brand={brand} messages={messages} mark={mark} />}</AnimatePresence>
+      </div>
+      <button type="button" className={`p-btn p-sl__again ${v}`} onClick={() => setRun((r) => r + 1)}>Replay</button>
+    </div>
+  );
+}
+function SpinnerSet({ v }: { v: Variant }) {
+  const k = useSpeed(), ms = useOpt("Load time", 2400) / k;
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const go = () => { if (busy) return; setBusy(true); setDone(false); setTimeout(() => { setBusy(false); setDone(true); setTimeout(() => setDone(false), 1400); }, ms * 0.7); };
+  return (
+    <div className="p-sl p-sl--set">
+      <div className="p-sl__row"><Spinner size={16} /><Spinner size={24} /><Spinner size={36} /><Dots /></div>
+      <button type="button" className={`p-btn p-sl__load ${v}`} onClick={go} aria-busy={busy}>
+        {busy ? <><Spinner size={16} label="Loading more" /><span>Loading</span></> : <span>{done ? "Loaded 24 more" : "Load more"}</span>}
+      </button>
+      <div className={`p-sl__status ${v}`}><Spinner size={14} label="Syncing" /><span>Syncing 3 changes</span></div>
+    </div>
+  );
+}
+function SkeletonCard({ v }: { v: Variant }) {
+  const k = useSpeed(), ms = useOpt("Load time", 2400) / k, shimmer = useFlag("Shimmer", true);
+  const [run, setRun] = useState(0);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(false); const t = setTimeout(() => setReady(true), ms); return () => clearTimeout(t); }, [run, ms]);
+  return (
+    <div className="p-sl">
+      <div className={`p-skc ${v}`} data-shimmer={shimmer} aria-busy={!ready}>
+        <AnimatePresence mode="wait" initial={false}>
+          {ready ? (
+            <motion.div key="c" className="p-skc__in" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              <div className="p-skc__head"><span className="p-skc__av">AK</span><div><b>Asha Kapoor</b><small>Shift lead · 6 min ago</small></div></div>
+              <div className="p-skc__img" />
+              <p>Opening checklist done. Fridge logs are in, and the float is counted.</p>
+            </motion.div>
+          ) : (
+            <motion.div key="s" className="p-skc__in" exit={{ opacity: 0 }}>
+              <div className="p-skc__head"><Skel w={36} h={36} r={18} /><div className="p-skc__lines"><Skel w={120} h={11} /><Skel w={80} h={9} /></div></div>
+              <Skel h={108} r={12} />
+              <div className="p-skc__lines"><Skel h={10} /><Skel w="72%" h={10} /></div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      <button type="button" className={`p-btn p-sl__again ${v}`} onClick={() => setRun((r) => r + 1)}>Reload</button>
+    </div>
+  );
+}
+function SiteLoad({ v }: { v: Variant }) {
+  const type = useOpt<string>("Type", "Full screen");
+  if (type === "Spinner") return <SpinnerSet v={v} />;
+  if (type === "Skeleton") return <SkeletonCard v={v} />;
+  return <FullScreenLoad v={v} />;
+}
+export function SiteLoaderPage() { return <Pair>{(v) => <SiteLoad v={v} />}</Pair>; }

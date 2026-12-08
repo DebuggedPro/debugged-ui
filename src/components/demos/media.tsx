@@ -206,6 +206,22 @@ export function WebLoader({ mode }: DemoProps) {
   return <Pair>{(v) => <Web v={v} size={190} />}</Pair>;
 }
 
+/* ---------------- Site Loader: a preloader cover counting up over skeleton rows ---------------- */
+export function SiteLoader({ mode }: DemoProps) {
+  const [pct, setPct] = useState(0);
+  useEffect(() => { let raf = 0; const t0 = performance.now(); const tick = (now: number) => { const p = ((now - t0) % 3600) / 3000; setPct(Math.min(100, Math.round((1 - Math.pow(1 - Math.min(1, p), 2.2)) * 100))); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, []);
+  return (
+    <div className={`d-sl ${mode}`}>
+      <div className="d-sl__rows" aria-hidden="true"><i /><i /><i /></div>
+      <div className="d-sl__cover" role="progressbar" aria-label="Loading" aria-valuenow={pct}>
+        <span className="d-sl__ring" />
+        <b>{pct}<sup>%</sup></b>
+        <span className="d-sl__bar"><i style={{ transform: `scaleX(${pct / 100})` }} /></span>
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- Glass Tab Bar: frosted glass bar over a photo, a liquid lens slides between tabs ---------------- */
 const TABS: [string, React.ReactNode][] = [
   ["Home", <path key="h" d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />],

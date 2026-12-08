@@ -108,8 +108,9 @@ const gooId = (raw: string) => "goo" + raw.replace(/[^a-zA-Z0-9]/g, "");
 
 /* ================= Merging chips ================= */
 function Chips({ v, label: labelProp, options }: { v: Variant; label?: string; options?: string }) {
-  const label = labelProp ?? useOpt("Label above the chips", "Sizes in stock");
-  const opts = (options ?? useOpt("Options", "Small, Medium, Large, Extra large")).split(",").map((s) => s.trim()).filter(Boolean);
+  const optLabel = useOpt("Label above the chips", "Sizes in stock"), optList = useOpt("Options", "Small, Medium, Large, Extra large");
+  const label = labelProp ?? optLabel;
+  const opts = (options ?? optList).split(",").map((s) => s.trim()).filter(Boolean);
   const join = useFlag("Chosen neighbours join"), speed = useOpt("Filling speed", 12), swell = useOpt("Swell towards the cursor", 3), sheen = useOpt("Sheen that follows the cursor", 0.35);
   const k = useSpeed();
   const [on, setOn] = useState<boolean[]>(() => opts.map((_, i) => i === 1 || i === 2));

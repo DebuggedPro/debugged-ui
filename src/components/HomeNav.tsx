@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
+import SiteLinks from "./SiteLinks";
 import { useWaitlist } from "./Waitlist";
 
 /** Home navigation: link left, logo centred, pill right. Turns into a frosted bar once the hero hands over. */
@@ -15,9 +15,9 @@ export default function HomeNav() {
   }, []);
   return (
     <header className={`upn ${solid ? "upn--solid" : ""}`}>
-      <div className="upn-side"><Link className="link" href="/#components">Components</Link></div>
+      <div className="upn-side"><SiteLinks /></div>
       <Logo />
-      <nav><button className="pill" onClick={open}><span className="lg">Get early access</span><span className="sm">Early access</span></button></nav>
+      <nav><SiteLinks mode="menu" /><button className="pill" onClick={open}><span className="lg">Get early access</span><span className="sm">Early access</span></button></nav>
     </header>
   );
 }

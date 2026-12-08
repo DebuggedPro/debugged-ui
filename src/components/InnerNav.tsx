@@ -1,5 +1,6 @@
 "use client";
 import Logo from "./Logo";
+import SiteLinks from "./SiteLinks";
 import { useWaitlist } from "./Waitlist";
 
 /** Inner page navigation (component pages, 404): logo left, solid pill right, hairline below. */
@@ -8,7 +9,11 @@ export default function InnerNav() {
   return (
     <header className="ipn">
       <Logo />
-      <button className="cta" onClick={open}>Get early access</button>
+      <div className="ipn-end">
+        <SiteLinks />
+        <SiteLinks mode="menu" />
+        <button className="cta" onClick={open}>Get early access</button>
+      </div>
     </header>
   );
 }

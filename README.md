@@ -20,12 +20,15 @@ npm run lint
 
 | Route | What it is |
 |---|---|
-| `/` | Home: sticky hero with the WebGL dot field, spring widgets, the fire call to action, then the component library. Search with the `/` key, filter by category, like and share a card. |
+| `/` | Home: sticky hero with the WebGL dot field, spring widgets, the fire call to action, then the component library (search with `/`, filter, like, share), a stats strip, a live Customize showcase, category cards, the one-command install and a call to action. |
+| `/components` | Every component grouped into seven categories, with New only and Favourites filters. |
 | `/component` | An unknown component shows “That component was not found”. `?c=<id>` redirects to `/component/<id>`. |
-| `/component/<id>` | A live stage, the settings sidebar, Copy as Filled or Bordered, and Copy code. Keyboard shortcuts: C, R, and S. |
+| `/component/<id>` | Docs-style page in the sidebar shell. **Preview** (live stage, desktop/phone width, replay, a Customize panel generated from the component's settings, Reset), **Code** (CLI or manual install for npm/pnpm/yarn/bun, a usage snippet and the full source that follow your Customize values, TS or JS), **Live editor** (Sandpack, edit and run in the browser, open in CodeSandbox), then the props table, dependencies, related components and Copy for AI. Shortcuts: C copies the configured code, R resets. |
 | `/templates` | Daily SOP dashboard templates for 21 industries, with a preview card for each. |
 | `/templates/<slug>` | A live dashboard with Appearance settings (Light, Dark or System, colour themes, accent, density, corners) and Copy code. |
-| `/docs` | Docs for the loaders, the templates, the SOP data model and the themes. |
+| `/docs`, `/docs/<page>` | Introduction, Installation, Usage and theming, CLI/registry/AI, Live playground, Loaders, Templates, Appearance and themes, Contributing, FAQ, Changelog and Favourites, with an on-page table of contents and Copy page. |
+| `/r/<id>.json`, `/r/registry.json`, `/llms.txt` | Generated shadcn registry items and an index for AI tools. |
+| (everywhere) | ⌘K / Ctrl-K search across components, categories, templates and docs sections; site light/dark toggle; TS/JS and package-manager preferences saved in the browser. |
 | any other path | A custom 404 page. |
 | (overlay) | The “Get early access” waitlist, opened from the nav and the call-to-action buttons. |
 
@@ -76,13 +79,21 @@ Sign in, contact, invite, checkout, verify, filters, plans, buy box, and account
 
 `npm run gen` (also run automatically before `dev` and `build`) reads the page components in `src/components/demos/page-*.tsx` plus `page.css`, and writes one self-contained TSX file per component to `src/generated/sources/<id>.tsx.txt`. Copy code fills in the chosen look (Filled or Bordered) and every sidebar setting you changed. The copied file needs only `react` and `framer-motion`.
 
-Shape and colour settings become CSS variables on the stage. The rest are read by the components through a settings context.
+Shape and colour settings become CSS variables on the stage. The rest are read by the components through a settings context. Every copied component takes `variant` and `opts` props, so the usage snippet on the Code tab is real. `npm run gen` also writes a JavaScript copy (`<id>.jsx.txt`), `src/generated/meta.json`, a shadcn registry item per component at `public/r/<id>.json` plus `public/r/registry.json`, and `public/llms.txt`.
+
+### Install from the registry
+
+```bash
+npx shadcn@latest add https://dui.example.com/r/switch.json
+```
+
+**The site URL is a placeholder.** Set `SITE_URL` in `src/lib/site.ts` to the real domain before you deploy; the registry files, install commands and llms.txt all read it. `GITHUB_URL` in the same file sets the top-bar GitHub link.
 
 ## Templates and docs
 
 `/templates` has a daily SOP dashboard for each of 21 industries: SaaS / IT ops, e-commerce, retail, restaurant, hotel, healthcare clinic, pharmacy, manufacturing, logistics / fleet, warehouse, construction, real estate, fintech / banking, school, HR, CRM / sales, marketing agency, gym, salon / spa, auto dealership and agriculture. They share one shell (`src/components/templates/sop.tsx`) built from DUI components, with two layouts: **Xyroo** (the warm board) and **Focus** (`focus.tsx`, a dark daily plan with a timeline, glowing widgets and many DUI components). SaaS / IT ops, CRM / sales, marketing agency, healthcare clinic, manufacturing, logistics / fleet and school open in Focus by default, and Appearance › Layout switches any template, so each industry is only data (`data-ops.tsx`, `data-field.tsx`, typed by `model.tsx`). Appearance settings are CSS variables applied before the first paint (`theme.tsx`, `look.tsx`). `npm run gen` also writes one copy-paste file per template to `src/generated/templates/<slug>.tsx.txt`.
 
-Read the full guide at [`/docs`](src/app/docs/page.tsx): Site Loader props and usage, the templates, the Focus layout and their data model, adding or customising an industry, the theme tokens and adding a theme, and how to copy a template.
+Read the full guide at `/docs` (pages in `src/content/docs/`, navigation in `src/lib/docs.ts`): Site Loader props and usage, the templates, the Focus layout and their data model, adding or customising an industry, the theme tokens and adding a theme, and how to copy a template.
 
 ## How the animations are built
 

@@ -85,7 +85,7 @@ export function lean(px = 3) {
 }
 
 /** A marker with two edges on their own springs: the leading edge runs ahead and the trailing edge
- *  catches up, so the marker stretches while it moves (like the original's liquid markers). */
+ *  catches up, so the marker stretches while it moves. */
 export function useEdges(target: [number, number] | null, lead = 520, trail = 260, stretch = 1) {
   const a = useMotionValue(target ? target[0] : 0);
   const b = useMotionValue(target ? target[1] : 0);

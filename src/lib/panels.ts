@@ -1,4 +1,4 @@
-// Settings panel structure for each component page, captured from the original pages.
+// Settings panel structure for each component page.
 export interface PanelRow { name: string; kind: "seg" | "range" | "text" | "check" | "swatch"; opts?: string[]; min?: number; max?: number; step?: number; def?: string | number; unit?: string }
 export interface Panel { groups: { title: string; rows: PanelRow[] }[]; closed?: boolean }
 

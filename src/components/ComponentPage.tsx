@@ -94,7 +94,7 @@ export default function ComponentPage({ item, source }: { item: Item; source: st
     addEventListener("keydown", k); return () => removeEventListener("keydown", k);
   });
 
-  // theme settings become CSS variables on the stage, like the original tokens
+  // theme settings become CSS variables on the stage
   const stageVars = optsToVars(vals);
   const changed = Object.keys(initial).filter((k) => vals[k] !== initial[k]).length;
 

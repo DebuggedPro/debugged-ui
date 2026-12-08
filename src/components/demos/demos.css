@@ -376,7 +376,7 @@
 /* card preview sizing */
 .card-prev .d-pair { gap: 20px; }
 
-/* Page-stage sizing, matched to the original */
+/* Page-stage sizing */
 .stage .d-acc { width: 390px; } .stage .d-acc__item button { height: 44px; font-size: 13px; } .stage .d-acc__a p { font-size: 12.5px; }
 .stage .d-hold { width: 176px; height: 36px; font-size: 13px; }
 .stage .d-rng { width: min(430px, 30vw); }

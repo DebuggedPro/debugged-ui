@@ -1,4 +1,4 @@
-// Component catalogue, taken from the UI Peak library (uipeak.io).
+// Component catalogue for Debugged UI.
 export type Category = "Media" | "Feedback" | "Effects" | "Navigation" | "Forms" | "Overlays" | "Actions";
 export interface Item { id: string; num: string; name: string; category: Category; status: string; pro: boolean; copies: number | null; lead: string; summary: string; note: string }
 export const CATEGORIES: Category[] = ["Media", "Feedback", "Effects", "Navigation", "Forms", "Overlays", "Actions"];

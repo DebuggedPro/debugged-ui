@@ -13,9 +13,9 @@ function Card({ item }: { item: Item }) {
   const [liked, setLiked] = useState(false);
   const [pop, setPop] = useState(false);
   const [note, setNote] = useState("");
-  useEffect(() => { try { setLiked(JSON.parse(localStorage.getItem("uipeak:liked") || "[]").includes(item.id)); } catch {} }, [item.id]);
+  useEffect(() => { try { setLiked(JSON.parse(localStorage.getItem("debugged-ui:liked") || "[]").includes(item.id)); } catch {} }, [item.id]);
   const like = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); const on = !liked; setLiked(on); setPop(false); requestAnimationFrame(() => setPop(on));
-    try { const s = new Set<string>(JSON.parse(localStorage.getItem("uipeak:liked") || "[]")); if (on) s.add(item.id); else s.delete(item.id); localStorage.setItem("uipeak:liked", JSON.stringify([...s])); } catch {} };
+    try { const s = new Set<string>(JSON.parse(localStorage.getItem("debugged-ui:liked") || "[]")); if (on) s.add(item.id); else s.delete(item.id); localStorage.setItem("debugged-ui:liked", JSON.stringify([...s])); } catch {} };
   const share = async (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); const url = `${location.origin}/component/${item.id}`;
     try { await navigator.clipboard.writeText(url); setNote("Link copied"); } catch { setNote("Copy failed"); } setTimeout(() => setNote(""), 1600); };
   return (

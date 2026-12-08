@@ -5,7 +5,7 @@ import { byId } from "@/lib/catalog";
 
 export const metadata = { title: "Component · Debugged UI" };
 
-/** Keeps the original share links working: /component?c=<id> goes to /component/<id>. Without a known id it shows the original's "not found" state. */
+/** /component?c=<id> goes to /component/<id>. An unknown id shows the not-found state. */
 export default async function ComponentIndex({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const { c } = await searchParams;
   if (c && byId(c)) redirect(`/component/${c}`);

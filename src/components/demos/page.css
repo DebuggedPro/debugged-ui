@@ -1,4 +1,4 @@
-/* Page-stage components (p-*). Measured from the original: 44px controls, 15px/500 text, soft fill
+/* Page-stage components (p-*). 44px controls, 15px/500 text, soft fill
    rgb(245 245 247 / .11), bordered = 1px inset #86868B, easing cubic-bezier(.2,.7,.2,1) at .22s. */
 .up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
   --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;

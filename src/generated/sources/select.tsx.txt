@@ -1,0 +1,225 @@
+"use client";
+/**
+ * DropdownSelectPage — copied from Debugged UI.
+ * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
+ * The styles are inside the file, so there is nothing else to import.
+ */
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
+
+const VARIANTS = ["filled", "bordered"] as const;
+
+type Variant = (typeof VARIANTS)[number];
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Settings from the sidebar (name -> value). Demos read them with useOpt. */
+type Opts = Record<string, string | number>;
+
+const OptsCtx = createContext<Opts>({});
+
+/** When set, Pair shows only this look (used by the copied code). */
+const VariantCtx = createContext<Variant | null>(null);
+
+function useOpt<T extends string | number>(name: string, fallback: T): T {
+  const o = useContext(OptsCtx);
+  const v = o[name];
+  if (v === undefined || v === "") return fallback;
+  return (typeof fallback === "number" ? Number(v) : v) as T;
+}
+
+/** Shape and colour settings become CSS variables on the stage. */
+function optsToVars(o: Opts): Record<string, string> {
+  const s: Record<string, string> = {};
+  if (o["Ends"] === "Rounded") s["--ui-r"] = (typeof o["Corners"] === "number" && o["Corners"] < 28 ? o["Corners"] : 12) + "px";
+  else if (typeof o["Corners"] === "number" && o["Corners"] < 28) s["--ui-r"] = o["Corners"] + "px";
+  if (typeof o["Height"] === "number" && o["Height"] !== 44) s["--ui-h-md"] = Math.max(24, o["Height"]) + "px";
+  if (typeof o["Outline"] === "number" && o["Outline"] !== 1) s["--ui-border"] = Math.min(6, o["Outline"]) + "px";
+  if (typeof o["Animation speed"] === "number") s["--ui-speed"] = String(o["Animation speed"]);
+  if (o["Size"] === "S") s["--ui-scale"] = "0.86"; else if (o["Size"] === "L") s["--ui-scale"] = "1.16";
+  if (o["Colour"]) { s["--ui-accent"] = String(o["Colour"]); s["--ui-on"] = o["Colour"] === "#F5B800" ? "#1D1D1F" : "#FFFFFF"; }
+  if (o["Font"] && o["Font"] !== "Manrope" && o["Font"] !== "Your site's font") s["--ui-font"] = `"${o["Font"]}", var(--font-sans)`;
+  return s;
+}
+
+/** Animation speed from the sidebar: 2 means twice as fast. Springs get stiffer, durations shorter. */
+function useSpeed(): number {
+  const v = Number(useContext(OptsCtx)["Animation speed"] ?? 1);
+  return v > 0 ? v : 1;
+}
+
+function fast<T extends Record<string, unknown>>(t: T, k: number): T {
+  if (k === 1) return t;
+  const r: Record<string, unknown> = { ...t };
+  if (typeof r.stiffness === "number") r.stiffness = (r.stiffness as number) * k * k;
+  if (typeof r.damping === "number") r.damping = (r.damping as number) * k;
+  if (typeof r.duration === "number") r.duration = (r.duration as number) / k;
+  if (typeof r.delay === "number") r.delay = (r.delay as number) / k;
+  return r as T;
+}
+
+/** Page stages show the filled and the bordered look side by side, each under a small tag. */
+function Pair({ children, stack = false }: { children: (v: Variant) => React.ReactNode; stack?: boolean }) {
+  const only = useContext(VariantCtx);
+  if (only) return <div className="d-pair d-pair--one"><div className="d-col" data-variant={only}>{children(only)}</div></div>;
+  return (
+    <div className={`d-pair ${stack ? "d-pair--stack" : ""}`}>
+      {VARIANTS.map((v) => (<div key={v} className="d-col" data-variant={v}><span className="d-tag">{cap(v)}</span>{children(v)}</div>))}
+    </div>
+  );
+}
+
+/** A marker with two edges on their own springs: the leading edge runs ahead and the trailing edge
+ *  catches up, so the marker stretches while it moves (like the original's liquid markers). */
+function useEdges(target: [number, number] | null, lead = 520, trail = 260, stretch = 1) {
+  const a = useMotionValue(target ? target[0] : 0);
+  const b = useMotionValue(target ? target[1] : 0);
+  const prev = useRef<[number, number] | null>(null);
+  const k = useSpeed();
+  useEffect(() => {
+    if (!target) return;
+    const p = prev.current; prev.current = target;
+    if (!p) { a.set(target[0]); b.set(target[1]); return; }
+    const forward = target[0] >= p[0];
+    const slow = Math.max(40, trail + (lead - trail) * (1 - stretch));
+    const fastT = { type: "spring" as const, stiffness: lead * k * k, damping: 34 * k, mass: 0.8 };
+    const slowT = { type: "spring" as const, stiffness: slow * k * k, damping: 30 * k, mass: 0.9 };
+    const ca = animate(a, target[0], forward ? slowT : fastT);
+    const cb = animate(b, target[1], forward ? fastT : slowT);
+    return () => { ca.stop(); cb.stop(); };
+  }, [target?.[0], target?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  return [a, b] as const;
+}
+
+/** Splits "a|b" lines from the settings into [label, hint]. */
+const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const [a, b = ""] = l.split("|"); return [a.trim(), b.trim()] as [string, string]; });
+
+/* Measures the [start, end] of child number i along x or y inside a container. */
+function useSpan(ref: React.RefObject<HTMLElement | null>, sel: string, i: number, axis: "x" | "y" = "x", deps: unknown[] = []) {
+  const [span, setSpan] = useState<[number, number] | null>(null);
+  useLayoutEffect(() => {
+    const m = () => { const box = ref.current; const el = box?.querySelectorAll<HTMLElement>(sel)[i]; if (!box || !el) return;
+      const a = axis === "x" ? el.offsetLeft : el.offsetTop, s = axis === "x" ? el.offsetWidth : el.offsetHeight; setSpan([a, a + s]); };
+    m(); const ro = new ResizeObserver(m); if (ref.current) ro.observe(ref.current); return () => ro.disconnect();
+  }, [i, axis, sel, ...deps]); // eslint-disable-line react-hooks/exhaustive-deps
+  return span;
+}
+
+/* ================= Dropdown select ================= */
+function Select({ v, initial, label: labelProp, options }: { v: Variant; initial: number; label?: string; options?: string }) {
+  const label = labelProp ?? useOpt("Label", "Country");
+  const opts = lines(options ?? useOpt("Options, one per line. Add a hint after |", "India|+91\nUnited States|+1\nUnited Kingdom|+44\nGermany|+49\nJapan|+81\nBrazil|+55\nCanada|+1\nAustralia|+61\nSingapore|+65"));
+  const liquid = useOpt("How liquid the opening is", 0.6), pull = useOpt("Marker pull towards the cursor", 0.25);
+  const k = useSpeed();
+  const [open, setOpen] = useState(false);
+  const [i, setI] = useState(Math.min(initial, opts.length - 1));
+  const [hi, setHi] = useState(i);
+  const ref = useRef<HTMLDivElement>(null), list = useRef<HTMLUListElement>(null);
+  useEffect(() => { if (!open) return; const off = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); }; addEventListener("pointerdown", off); return () => removeEventListener("pointerdown", off); }, [open]);
+  const span = useSpan(list, "li", Math.min(hi, opts.length - 1), "y", [open, opts.length]);
+  const [a, b] = useEdges(open ? span : null, 700, 320, 0.7);
+  const mh = useTransform([a, b], ([x, y]: number[]) => y - x);
+  const nudge = useMotionValue(0);
+  const my = useTransform([a, nudge], ([x, n]: number[]) => x + n);
+  return (
+    <div className={`p-sel ${v}`} ref={ref}>
+      <span className="p-sel__label" id={`${v}-sel-l`}>{label}</span>
+      <button type="button" className="p-sel__trigger" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={`${v}-sel-l`} onClick={() => { setOpen(!open); setHi(i); }}
+        onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); if (!open) setOpen(true); else setHi((h) => Math.min(opts.length - 1, h + 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); } if (e.key === "Enter" && open) { e.preventDefault(); setI(hi); setOpen(false); } if (e.key === "Escape") setOpen(false); }}>
+        <span className="p-sel__value">{opts[i]?.[0]}</span>
+        <motion.svg viewBox="0 0 16 16" aria-hidden="true" animate={{ rotate: open ? 180 : 0 }} transition={fast({ type: "spring" as const, stiffness: 500, damping: 30 }, k)}><path d="M4 6l4 4 4-4" /></motion.svg>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.ul role="listbox" ref={list} className="p-sel__list" style={{ originY: 0 }}
+            initial={{ opacity: 0, scaleY: 0.3, scaleX: 0.92, y: -8, borderRadius: 26 }} animate={{ opacity: 1, scaleY: 1, scaleX: 1, y: 0, borderRadius: 20 }} exit={{ opacity: 0, scaleY: 0.5, scaleX: 0.95, y: -6 }}
+            transition={fast({ type: "spring" as const, stiffness: 520, damping: 40 - liquid * 18 }, k)}
+            onPointerMove={(e) => { if (!span) return; const r = e.currentTarget.getBoundingClientRect(); const c = (span[0] + span[1]) / 2; nudge.set(Math.max(-5, Math.min(5, (e.clientY - r.top + e.currentTarget.scrollTop - c) * pull * 0.2))); }}
+            onPointerLeave={() => { nudge.set(0); setHi(i); }}>
+            {span && <motion.span className="p-sel__mark" style={{ y: my, height: mh }} aria-hidden="true" />}
+            {opts.map(([o, hint], kk) => (
+              <li key={o + kk} role="option" aria-selected={i === kk} className={hi === kk ? "hi" : ""} onPointerEnter={() => setHi(kk)} onClick={() => { setI(kk); setOpen(false); }}>
+                <span>{o}</span>{hint && <small>{hint}</small>}{i === kk ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d={TICK} /></svg> : <i className="p-sel__nocheck" />}
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function DropdownSelectPage() { return <Pair>{(v) => <Select v={v} initial={v === "filled" ? 0 : 4} />}</Pair>; }
+
+const TICK = "M3.5 8.5 6.5 11.5 12.5 4.5";
+
+const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
+.up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage .d-pair { display: flex; gap: 56px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.up-stage .d-pair--stack { flex-direction: column; gap: 40px; }
+.up-stage .d-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.up-stage .d-tag { font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .d-col { transition: opacity .3s; }
+.up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
+  --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;
+  --e1: cubic-bezier(.2, .7, .2, 1); --bounce: cubic-bezier(.3, 1.35, .5, 1); --t: calc(.22s / var(--ui-speed, 1));
+  --r: var(--ui-r, 999px); --h: var(--ui-h-md, 44px); --bw: var(--ui-border, 1px);
+  color: var(--ink); font-family: var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .d-pair { gap: 64px 48px; align-items: flex-start; zoom: var(--ui-scale, 1); }
+.up-stage .d-pair--one { gap: 0; }
+.up-stage .d-col { gap: 16px; }
+.up-stage .d-tag { font: 500 12px/1 var(--font-sans); color: var(--ink2); letter-spacing: 0; }
+.up-stage .p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.up-stage .p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-stage button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.up-stage input { font: inherit; color: inherit; }
+.up-stage svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-stage .p-lit { position: relative; isolation: isolate; }
+.up-stage .p-lit::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: var(--hov, 0); transition: opacity .3s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * .55)), transparent 70%); mix-blend-mode: soft-light; }
+.up-stage .filled.p-lit::after { background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * 1.4)), transparent 70%); mix-blend-mode: overlay; }
+.up-stage .p-sel { position: relative; width: 280px; display: flex; flex-direction: column; gap: 6px; }
+.up-stage .p-sel__label { padding: 0 16px; font: 500 14px/18px var(--ui-font, var(--font-sans)); }
+.up-stage .p-sel__trigger { display: flex; align-items: center; gap: 8px; height: var(--h); padding: 0 12px 0 16px; border-radius: var(--r); font: 400 16px/1 var(--ui-font, var(--font-sans)); text-align: left;
+  transition: background-color var(--t) var(--e1), box-shadow var(--t) var(--e1), scale .14s var(--e1); }
+.up-stage .p-sel.filled .p-sel__trigger { background: var(--soft); }
+.up-stage .p-sel.filled .p-sel__trigger:hover { background: var(--soft2); }
+.up-stage .p-sel.bordered .p-sel__trigger { box-shadow: inset 0 0 0 var(--bw) var(--edge); }
+.up-stage .p-sel__trigger:active { scale: .98; }
+.up-stage .p-sel__value { flex: 1; }
+.up-stage .p-sel__trigger svg { width: 16px; height: 16px; color: var(--ink2); }
+.up-stage .p-sel__list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 8px); max-height: 312px; overflow: auto; margin: 0; padding: 6px; list-style: none; background: #1E1E20; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06), 0 24px 48px -16px rgb(0 0 0 / .7); scrollbar-width: none; }
+.up-stage .p-sel.bordered .p-sel__list { background: #0D0D0F; box-shadow: inset 0 0 0 1px var(--edge), 0 24px 48px -16px rgb(0 0 0 / .7); }
+.up-stage .p-sel__mark { position: absolute; left: 6px; right: 6px; top: 0; border-radius: 14px; background: var(--fill); pointer-events: none; }
+.up-stage .p-sel.bordered .p-sel__mark { background: var(--soft2); }
+.up-stage .p-sel__list li { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 14px; font: 400 15px/1 var(--ui-font, var(--font-sans)); cursor: pointer; transition: color .14s var(--e1); }
+.up-stage .p-sel__list li span { flex: 1; }
+.up-stage .p-sel__list li small { font-size: 13px; color: var(--ink2); transition: color .14s; }
+.up-stage .p-sel__list li svg, .up-stage .p-sel__nocheck { width: 14px; height: 14px; stroke-width: 2.2; flex: none; }
+.up-stage .p-sel.filled .p-sel__list li.hi, .up-stage .p-sel.filled .p-sel__list li.hi small { color: var(--on); }
+.up-stage .p-spin { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: p-spin .7s linear infinite; }
+@keyframes p-spin { to { rotate: 360deg; } }
+@media (max-width: 809px) {
+  .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
+  .up-stage { grid-template-columns: minmax(0, 1fr); }
+  .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
+}`;
+
+/** Drop-in component: the "Copy as" look and the settings you chose on the page are baked in below. */
+export default function DropdownSelectPageComponent() {
+  return (
+    <div className="up-stage" style={optsToVars(OPTS) as React.CSSProperties}>
+      <style>{STYLES}</style>
+      <OptsCtx.Provider value={OPTS}>
+        <VariantCtx.Provider value={VARIANT}>
+          <DropdownSelectPage />
+        </VariantCtx.Provider>
+      </OptsCtx.Provider>
+    </div>
+  );
+}
+
+const VARIANT: Variant | null = /*@VARIANT*/null;
+const OPTS: Opts = /*@OPTS*/{};

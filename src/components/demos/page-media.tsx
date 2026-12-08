@@ -1,0 +1,396 @@
+"use client";
+import { useEffect, useId, useRef, useState } from "react";
+import { AnimatePresence, animate, motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { Pair, useFlag, useOpt, useSpeed, type Variant } from "./shared";
+
+/* ================= Fire Cursor: a small ring of fire follows the pointer and leaves a short smear ================= */
+export function FireCursorPage() {
+  const ring = useOpt("Ring size", 13), embers = useOpt("Embers", 160), refl = useOpt("Glass reflection", 0.25), hide = useFlag("Hide the normal cursor", true);
+  const cv = useRef<HTMLCanvasElement>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const ptr = useRef({ x: 0, y: 0, px: 0, py: 0, in: false, fresh: true });
+  const cfg = useRef({ ring, embers, refl });
+  cfg.current = { ring, embers, refl };
+  useEffect(() => {
+    const c = cv.current!, ctx = c.getContext("2d")!;
+    type P = { x: number; y: number; vx: number; vy: number; l: number; m: number; r: number; e: boolean };
+    const ps: P[] = [];
+    let raf = 0, last = performance.now(), spin = 0, heat = 0;
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      const p = ptr.current, R = cfg.current.ring, sc = R / 13;
+      heat += ((p.in ? 1 : 0) - heat) * Math.min(1, dt * 10);
+      if (p.in) {
+        const dx = p.x - p.px, dy = p.y - p.py, dist = Math.hypot(dx, dy);
+        const steps = Math.max(1, Math.ceil(dist / 3));
+        spin += dt * 9;
+        for (let s = 1; s <= steps; s++) {
+          const cx = p.px + (dx * s) / steps, cy = p.py + (dy * s) / steps;
+          const n = s === steps ? 9 : 4;
+          for (let i = 0; i < n; i++) {
+            const a = spin + (i / n) * Math.PI * 2 + Math.random() * 0.6;
+            const rr = R * (0.75 + Math.random() * 0.4);
+            ps.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr * 0.92, vx: Math.cos(a) * 8 + (Math.random() - 0.5) * 10, vy: Math.sin(a) * 8 - 18 - Math.random() * 26, l: 0, m: 0.16 + Math.random() * 0.2, r: (2.6 + Math.random() * 2.6) * sc, e: false });
+          }
+        }
+        const rate = (cfg.current.embers / 160) * (8 + Math.min(40, dist * 0.8));
+        for (let i = 0; i < rate * dt * 10; i++) if (Math.random() < 0.1 * 10 && ps.filter((q) => q.e).length < cfg.current.embers)
+          ps.push({ x: p.x + (Math.random() - 0.5) * R * 2, y: p.y + (Math.random() - 0.5) * R * 2, vx: (Math.random() - 0.5) * 40 - dx * 0.6, vy: -20 - Math.random() * 50, l: 0, m: 0.5 + Math.random() * 0.8, r: 0.7 + Math.random() * 0.9, e: true });
+        p.px = p.x; p.py = p.y;
+      }
+      for (let i = ps.length - 1; i >= 0; i--) {
+        const q = ps[i]; q.l += dt; if (q.l > q.m) { ps.splice(i, 1); continue; }
+        q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.92; q.vy -= (q.e ? 10 : 30) * dt;
+        const k = 1 - q.l / q.m;
+        if (q.e) { ctx.fillStyle = `rgba(${200 + 55 * k | 0},${60 + 120 * k * k | 0},20,${0.9 * k})`; ctx.fillRect(q.x, q.y, q.r, q.r); continue; }
+        const r = q.r * (0.55 + k * 0.6);
+        const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+        g.addColorStop(0, `rgba(255,${200 + 55 * k | 0},${90 + 120 * k * k | 0},${0.95 * k + 0.05})`);
+        g.addColorStop(0.45, `rgba(255,${70 + 110 * k | 0},10,${0.8 * k})`);
+        g.addColorStop(1, `rgba(${120 + 100 * k | 0},10,0,0)`);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      // the glass card reflects the fire
+      const cd = card.current;
+      if (cd) { const ar = area.current!.getBoundingClientRect(), cr = cd.getBoundingClientRect();
+        cd.style.setProperty("--fx", `${p.x - (cr.left - ar.left)}px`); cd.style.setProperty("--fy", `${p.y - (cr.top - ar.top)}px`); cd.style.setProperty("--fa", String(heat * cfg.current.refl)); }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const move = (e: React.PointerEvent) => { const r = area.current!.getBoundingClientRect(); const p = ptr.current; p.x = e.clientX - r.left; p.y = e.clientY - r.top; if (!p.in) { p.px = p.x; p.py = p.y; } p.in = true; };
+  return (
+    <div className="p-fire" ref={area} onPointerMove={move} onPointerEnter={move} onPointerLeave={() => { ptr.current.in = false; }} style={{ cursor: hide ? "none" : undefined }}>
+      <div className="p-fire__card" ref={card}>
+        <b>Play with fire</b>
+        <p>Move the cursor around. Buttons catch small flames on their edges, and the glass card reflects the fire.</p>
+        <div className="p-fire__row"><button type="button" className="p-fire__btn">Get started</button><button type="button" className="p-fire__btn line">Learn more</button></div>
+      </div>
+      <canvas ref={cv} aria-hidden="true" />
+    </div>
+  );
+}
+
+/* ================= Wave Preloader: a blurred colour ribbon drifts over a counter ================= */
+type Style = "Drift" | "Sway" | "Halo" | "Tide" | "Whirl" | "Smoke";
+type Pt = [number, number];
+const RIBBON: Record<Style, { strand: (f: number, u: number, t: number) => Pt; col: (f: number, u: number) => [number, number, number]; width: (u: number) => number }> = {
+  Drift: {
+    strand: (f, u, t) => { const a = -0.62 + Math.sin(t * 0.45) * 0.16; const L = 1.15; const x0 = -0.55 + Math.sin(t * 0.3) * 0.05, y0 = -0.62;
+      const bend = 0.32 + Math.sin(t * 0.6 + u * 2) * 0.06; const w = (1 - u) * 0.62 + 0.1;
+      const cx = x0 + u * L * Math.cos(a + 1.35) + Math.sin(u * Math.PI) * bend, cy = y0 + u * L * Math.sin(a + 1.35) * 0.95;
+      const off = (f - 0.5) * w; return [cx + off * Math.cos(a) + Math.sin(t + f * 6) * 0.015, cy + off * Math.sin(a) + Math.cos(t * 0.8 + f * 5) * 0.015]; },
+    col: (_f, u) => (u < 0.55 ? mix([30, 90, 255], [140, 110, 230], u / 0.55) : mix([200, 120, 200], [255, 150, 40], (u - 0.55) / 0.45)),
+    width: (u) => 0.5 + u * 0.5,
+  },
+  Sway: {
+    strand: (f, u, t) => [(u - 0.5) * 1.5, (f - 0.5) * 0.36 + Math.sin(u * 3 + t * 1.1) * 0.16 + Math.sin(t * 0.4) * 0.05],
+    col: (f) => mix([255, 70, 170], [120, 80, 255], f), width: () => 1,
+  },
+  Halo: {
+    strand: (f, u, t) => { const a = u * Math.PI * 2 + t * 0.3, r = 0.42 + (f - 0.5) * 0.22 + Math.sin(a * 3 + t) * 0.03; return [Math.cos(a) * r, Math.sin(a) * r]; },
+    col: (f) => (f < 0.5 ? mix([40, 200, 120], [40, 120, 255], f * 2) : mix([40, 120, 255], [255, 210, 60], (f - 0.5) * 2)), width: () => 1,
+  },
+  Tide: {
+    strand: (f, u, t) => [(u - 0.5) * 1.4, (f - 0.5) * 0.5 + Math.sin(u * 5 - t * 1.4 + f * 2) * 0.06],
+    col: (f) => (f < 0.5 ? mix([255, 40, 30], [255, 120, 20], f * 2) : mix([255, 120, 20], [255, 220, 60], (f - 0.5) * 2)), width: () => 1,
+  },
+  Whirl: {
+    strand: (f, u, t) => { const a = u * Math.PI * 3 + t * 0.8 + f * 0.6, r = 0.08 + u * 0.42; return [Math.cos(a) * r, Math.sin(a) * r]; },
+    col: (_f, u) => mix([255, 220, 60], [40, 90, 255], u), width: () => 1,
+  },
+  Smoke: {
+    strand: (f, u, t) => [(u - 0.5) * 1.3 + Math.sin(t * 0.3 + f) * 0.05, (f - 0.5) * 0.18 + Math.sin(u * 2.5 + t * 0.7 + f * 3) * 0.08],
+    col: (f) => mix([150, 150, 156], [220, 220, 226], f), width: () => 1,
+  },
+};
+function mix(a: number[], b: number[], k: number): [number, number, number] { const t = Math.max(0, Math.min(1, k)); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+export function WavePreloaderPage() {
+  const style = useOpt("Style", "Drift") as Style, light = useOpt<string>("Mode", "Dark") === "Light";
+  const rSpeed = useOpt("Ripple speed", 1), rSize = useOpt("Ripple size", 1), dot = useOpt("Dot size", 2.5);
+  const dots = useFlag("Dots near the pointer", true), counter = useFlag("Counter", true), bar = useFlag("Progress bar", true);
+  const k = useSpeed();
+  const cv = useRef<HTMLCanvasElement>(null);
+  const [pct, setPct] = useState(0);
+  const [done, setDone] = useState(false);
+  const ptr = useRef({ x: -1, y: -1, s: 0 });
+  const cfg = useRef({ style, rSpeed, rSize, dot, dots, light });
+  cfg.current = { style, rSpeed, rSize, dot, dots, light };
+  // the count runs 0 -> 100, fades out, then starts again
+  useEffect(() => {
+    let raf = 0, t0 = performance.now(), hold = 0;
+    const dur = 3400 / k;
+    const tick = (now: number) => {
+      if (hold) { if (now - hold > 2200 / k) { hold = 0; t0 = now; setDone(false); } }
+      else { const p = Math.min(1, (now - t0) / dur); const e = 1 - Math.pow(1 - p, 2.2); setPct(Math.round(e * 100)); if (p >= 1) { hold = now; setDone(true); } }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+  }, [k]);
+  useEffect(() => {
+    const c = cv.current!, ctx = c.getContext("2d")!;
+    const off = document.createElement("canvas"), o = off.getContext("2d")!;
+    let raf = 0; const t0 = performance.now();
+    const frame = (now: number) => {
+      const cf = cfg.current, rib = RIBBON[cf.style] ?? RIBBON.Drift;
+      const t = ((now - t0) / 1000) * cf.rSpeed;
+      const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      const q = 0.25, ow = Math.max(1, Math.round(w * q)), oh = Math.max(1, Math.round(h * q));
+      if (off.width !== ow) { off.width = ow; off.height = oh; }
+      o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, ow, oh);
+      o.globalCompositeOperation = cf.light ? "multiply" : "lighter";
+      const S = Math.min(w, h * 1.4) * 0.27 * cf.rSize * q, cx = ow * 0.52, cy = oh * 0.4;
+      const p = ptr.current; ptr.current.s += ((p.x >= 0 ? 1 : 0) - p.s) * 0.08;
+      const F = 22, U = 48;
+      for (let fi = 0; fi < F; fi++) {
+        const f = fi / (F - 1);
+        o.beginPath();
+        for (let ui = 0; ui <= U; ui++) {
+          const u = ui / U; const [nx, ny] = rib.strand(f, u, t);
+          let x = cx + nx * S, y = cy + ny * S;
+          if (p.s > 0.01) { const px = p.x * q, py = p.y * q, dx = x - px, dy = y - py, d = Math.hypot(dx, dy) + 0.001, R = 40 * q * cf.rSize * 2;
+            if (d < R) { const push = (1 - d / R) ** 2 * R * 0.45 * p.s; x += (dx / d) * push; y += (dy / d) * push; } }
+          if (ui === 0) o.moveTo(x, y); else o.lineTo(x, y);
+        }
+        const [r, g, b] = rib.col(f, 0.5);
+        const grad = o.createLinearGradient(cx + rib.strand(f, 0, t)[0] * S, cy + rib.strand(f, 0, t)[1] * S, cx + rib.strand(f, 1, t)[0] * S, cy + rib.strand(f, 1, t)[1] * S);
+        for (const u of [0, 0.35, 0.7, 1]) { const [cr, cg, cb] = rib.col(f, u); grad.addColorStop(u, `rgba(${cr | 0},${cg | 0},${cb | 0},${cf.light ? 0.5 : 0.32})`); }
+        o.strokeStyle = cf.style === "Drift" ? grad : `rgba(${r | 0},${g | 0},${b | 0},${cf.light ? 0.45 : 0.3})`;
+        o.lineWidth = Math.max(0.6, S * 0.035 * rib.width(f)); o.lineCap = "round"; o.stroke();
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      ctx.filter = `blur(${Math.round(Math.min(w, h) * 0.022)}px)`; ctx.drawImage(off, 0, 0, w, h); ctx.filter = "none";
+      if (cf.dots && p.x >= 0) {
+        ctx.fillStyle = cf.light ? "rgba(29,29,31,.55)" : "rgba(242,240,234,.7)";
+        const G = 14; for (let gx = Math.floor((p.x - 90) / G) * G; gx < p.x + 90; gx += G) for (let gy = Math.floor((p.y - 90) / G) * G; gy < p.y + 90; gy += G) {
+          const d = Math.hypot(gx - p.x, gy - p.y); if (d > 90) continue; const s = cf.dot * (1 - d / 90) * p.s; if (s < 0.2) continue;
+          ctx.beginPath(); ctx.arc(gx + Math.sin(t * 2 + gy) * 1.5, gy + Math.cos(t * 2 + gx) * 1.5, s / 2, 0, Math.PI * 2); ctx.fill(); }
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame); return () => cancelAnimationFrame(raf);
+  }, []);
+  const status = pct < 40 ? "PREPARING INTERFACE" : pct < 80 ? "LOADING CONTENT" : "ALMOST THERE";
+  return (
+    <div className={`p-wave ${light ? "light" : ""} ${done ? "done" : ""}`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Loading"
+      onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); ptr.current.x = e.clientX - r.left; ptr.current.y = e.clientY - r.top; }} onPointerLeave={() => { ptr.current.x = -1; }}>
+      <canvas ref={cv} aria-hidden="true" />
+      <div className="p-wave__foot">
+        {counter && <span className="p-wave__count">{String(pct).padStart(3, "0")}<sup>%</sup></span>}
+        <span className="p-wave__status">{status}</span>
+        {bar && <span className="p-wave__bar"><i style={{ transform: `scaleX(${pct / 100})` }} /></span>}
+      </div>
+    </div>
+  );
+}
+
+/* ================= Web Loader: dots roam, strings stretch between near neighbours ================= */
+function Web({ v }: { v: Variant }) {
+  const colour = useOpt("Colour", ""), size = useOpt("Loader size", 200), dotS = useOpt("Dot size", 1), thick = useOpt("String thickness", 1), alpha = useOpt("String opacity", 0.5);
+  const speed = useOpt("Animation speed", 2.2), rnd = useOpt("Randomness", 1), mov = useOpt("Movement", 1.2);
+  const tension = useOpt("Tension", 1), elastic = useOpt("Elasticity", 1), stiff = useOpt("Stiffness", 1), damp = useOpt("Damping", 1);
+  const cv = useRef<HTMLCanvasElement>(null);
+  const cfg = useRef({ colour, dotS, thick, alpha, speed, rnd, mov, tension, elastic, stiff, damp });
+  cfg.current = { colour, dotS, thick, alpha, speed, rnd, mov, tension, elastic, stiff, damp };
+  useEffect(() => {
+    const c = cv.current!, ctx = c.getContext("2d")!, dpr = Math.min(2, devicePixelRatio || 1);
+    c.width = size * dpr; c.height = size * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const N = 58, R = size * 0.4, cx = size / 2, cy = size / 2;
+    const nodes = Array.from({ length: N }, (_, i) => { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.92; return { x, y, hx: x, hy: y, vx: 0, vy: 0, big: i < 9, ph: Math.random() * 10 }; });
+    let raf = 0, t = 0, last = performance.now();
+    const frame = (now: number) => {
+      const cf = cfg.current; const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt * cf.speed * 0.45;
+      ctx.clearRect(0, 0, size, size);
+      const kS = 0.03 * cf.stiff, kT = 0.05 * cf.tension, dmp = Math.max(0.6, Math.min(0.97, 1 - 0.12 * cf.damp)), el = cf.elastic;
+      for (const n of nodes) {
+        if (n.big) { const tx = n.hx + Math.cos(t * (0.9 + n.ph * 0.05) + n.ph) * R * 0.2 * cf.mov * (0.6 + 0.4 * cf.rnd * Math.sin(n.ph * 3)), ty = n.hy + Math.sin(t * (1.1 + n.ph * 0.04) + n.ph * 1.7) * R * 0.18 * cf.mov;
+          n.vx += (tx - n.x) * kS * 1.4; n.vy += (ty - n.y) * kS * 1.4; }
+        else { n.vx += (n.hx - n.x) * kS; n.vy += (n.hy - n.y) * kS;
+          for (const b of nodes) if (b.big) { const dx = b.x - n.x, dy = b.y - n.y, d = Math.hypot(dx, dy); if (d < size * 0.2 && d > 0.1) { n.vx += (dx / d) * kT * el; n.vy += (dy / d) * kT * el; } } }
+        n.vx *= dmp; n.vy *= dmp; n.x += n.vx; n.y += n.vy;
+      }
+      const ink = cf.colour || "#F5F5F7";
+      ctx.strokeStyle = ink; ctx.lineWidth = 0.6 * cf.thick;
+      const lim = size * 0.27;
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d < lim) { ctx.globalAlpha = Math.min(1, (1 - d / lim) * cf.alpha * 2); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
+      ctx.globalAlpha = 1;
+      for (const n of nodes) { const r = (n.big ? 3.6 : 1.2) * cf.dotS * (size / 200); ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        if (n.big && v === "bordered") { ctx.fillStyle = "#0D0D0F"; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = ink; ctx.stroke(); ctx.lineWidth = 0.6 * cf.thick; } else { ctx.fillStyle = ink; ctx.fill(); } }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame); return () => cancelAnimationFrame(raf);
+  }, [size, v]);
+  return <canvas ref={cv} className="p-web" style={{ width: size, height: size }} role="progressbar" aria-label="Loading" />;
+}
+export function WebLoaderPage() { return <Pair>{(v) => <Web v={v} />}</Pair>; }
+
+/* ================= Glass Tab Bar: frosted bar over a photo, a mercury bead floats to the hovered tab ================= */
+const GTABS: [string, React.ReactNode][] = [
+  ["Home", <path key="h" d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1h-4v-5h-5v5h-4a1 1 0 0 1-1-1z" />],
+  ["Sleep", <path key="s" d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z" />],
+  ["Nutrition", <path key="n" d="M6 18c0-7 4.5-11.5 13-12.5-1 8.5-5.5 12.5-13 12.5Zm0 0 6.5-6.5" />],
+  ["Activity", <path key="a" d="M3 12h4l2.5-6 5 12 2.5-6h4" />],
+];
+export function GlassTabBarPage() {
+  const refr = useOpt("Refraction", 100), fringe = useOpt("Colour fringe", 48), frost = useOpt("Frost", 0), rim = useOpt("Rim light", 80), angle = useOpt("Light angle", -45);
+  const magnet = useOpt("Magnetism", 0.3), float = useFlag("Float toward the cursor", true);
+  const k = useSpeed();
+  const [sel, setSel] = useState(2);
+  const [hov, setHov] = useState<number | null>(null);
+  const nav = useRef<HTMLElement>(null);
+  const bx = useMotionValue(0);
+  const sx = useSpring(bx, { stiffness: 260 * k * k, damping: 22 * k, mass: 0.9 });
+  const vel = useTransform(() => sx.getVelocity());
+  const stretch = useTransform(vel, (v) => 1 + Math.min(0.35, Math.abs(v) / 2400));
+  const squash = useTransform(stretch, (s) => 1 / Math.sqrt(s));
+  const tabX = (i: number) => { const el = nav.current?.querySelectorAll<HTMLElement>(".p-gtb__tab")[i]; return el ? el.offsetLeft + el.offsetWidth / 2 : 0; };
+  useEffect(() => { bx.jump(tabX(sel)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = hov !== null;
+  return (
+    <div className="p-gtb" style={{ "--fringe": fringe / 48, "--rim": rim / 100, "--ang": `${angle}deg`, "--frost": `${frost}px`, "--refr": refr / 100 } as React.CSSProperties}>
+      <nav className="p-gtb__bar" ref={nav} aria-label="Tabs"
+        onPointerMove={(e) => { if (hov === null) return; const r = nav.current!.getBoundingClientRect(); const px = e.clientX - r.left, tx = tabX(hov); bx.set(float ? tx + (px - tx) * (1 - Math.min(1, magnet * 2.4)) * 0.5 : tx); }}
+        onPointerLeave={() => { setHov(null); bx.set(tabX(sel)); }}>
+        <span className="p-gtb__sheen" aria-hidden="true" />
+        <motion.span className="p-gtb__bead" aria-hidden="true" style={{ x: sx, scaleX: stretch, scaleY: squash }} initial={false} animate={{ opacity: shown ? 1 : 0, scale: shown ? 1 : 0.55 }} transition={{ type: "spring", stiffness: 420 * k * k, damping: 24 * k }}>
+          <i /><b className="l" /><b className="r" />
+        </motion.span>
+        {GTABS.map(([n, ic], i) => (
+          <button key={n} type="button" className="p-gtb__tab" aria-current={sel === i ? "page" : undefined} onPointerEnter={() => { setHov(i); bx.set(tabX(i)); }} onFocus={() => { setHov(i); bx.set(tabX(i)); }} onBlur={() => setHov(null)} onClick={() => setSel(i)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">{ic}</svg><span>{n}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+/* ================= Magnetic Smear: cards lean after the pointer and smear while they move ================= */
+const SMEAR = [
+  { src: "/media/highland.jpg", title: "Highland Escape", place: "Scottish Highlands" },
+  { src: "/media/alpine.jpg", title: "Alpine Morning", place: "Dolomites, Italy" },
+  { src: "/media/bali.jpg", title: "Bali Bliss", place: "Uluwatu Beach, Bali" },
+];
+function SmearCard({ pic, live, dark }: { pic: (typeof SMEAR)[number]; live: boolean; dark: boolean }) {
+  const x = useMotionValue(0), y = useMotionValue(0);
+  const sx = useSpring(x, { stiffness: 170, damping: 15 }), sy = useSpring(y, { stiffness: 170, damping: 15 });
+  const rot = useTransform(sx, [-40, 40], [-4, 4]);
+  const vx = useTransform(() => sx.getVelocity()), vy = useTransform(() => sy.getVelocity());
+  const blur = useTransform(() => { const v = Math.hypot(vx.get(), vy.get()); return v < 20 ? "none" : `blur(${Math.min(5, v / 160).toFixed(2)}px)`; });
+  const ghostX = useTransform(vx, (v) => Math.max(-26, Math.min(26, -v / 22)));
+  const ghostY = useTransform(vy, (v) => Math.max(-18, Math.min(18, -v / 22)));
+  return (
+    <motion.span className={`p-ms__card ${dark ? "dark" : ""}`} style={{ x: sx, y: sy, rotate: rot }}
+      onPointerMove={(e) => { if (!live) return; const r = e.currentTarget.getBoundingClientRect(); x.set((e.clientX - r.left - r.width / 2) * 0.22); y.set((e.clientY - r.top - r.height / 2) * 0.16); }}
+      onPointerLeave={() => { x.set(0); y.set(0); }}>
+      <motion.img className="p-ms__ghost" src={pic.src} alt="" draggable={false} style={{ x: ghostX, y: ghostY, filter: blur }} />
+      <motion.img src={pic.src} alt="" draggable={false} style={{ filter: blur }} />
+      <span className="p-ms__text"><span className="p-ms__title">{pic.title}</span><span className="p-ms__place">{pic.place}</span><button type="button" className="p-ms__cta" tabIndex={live ? 0 : -1}>Let’s explore</button></span>
+    </motion.span>
+  );
+}
+export function MagneticSmearPage() {
+  const [i, setI] = useState(0);
+  const [single, setSingle] = useState(false);
+  const [dark, setDark] = useState(false);
+  const pos = (k: number) => ((k - i + 4) % 3) - 1; // -1 left, 0 centre, 1 right
+  return (
+    <div className="p-ms">
+      <div className="p-ms__gallery">
+        {SMEAR.map((p, k) => { const at = pos(k); if (single && at !== 0) return null; return (
+          <motion.span key={p.src} className="p-ms__slot" initial={false} animate={{ x: at * 132, scale: at ? 0.78 : 1, zIndex: at ? 1 : 2, opacity: 1, filter: at ? "brightness(.86)" : "brightness(1)" }}
+            transition={{ duration: 0.62, ease: [0.22, 0.9, 0.24, 1] }} onClick={() => at && setI(k)}>
+            <SmearCard pic={p} live={at === 0} dark={dark} />
+          </motion.span>); })}
+        <span className="p-ms__arrows">
+          <button type="button" className="p-ms__arrow" aria-label="Previous" onClick={() => setI((i + 2) % 3)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg></button>
+          <button type="button" className="p-ms__arrow" aria-label="Next" onClick={() => setI((i + 1) % 3)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg></button>
+        </span>
+      </div>
+      <div className="p-ms__bar">
+        <MiniSeg opts={["Gallery", "Single"]} on={single ? 1 : 0} set={(n) => setSingle(n === 1)} />
+        <MiniSeg opts={["Light", "Dark"]} on={dark ? 1 : 0} set={(n) => setDark(n === 1)} />
+      </div>
+    </div>
+  );
+}
+function MiniSeg({ opts, on, set }: { opts: string[]; on: number; set: (n: number) => void }) {
+  return (
+    <span className="p-ms__switch" role="group">
+      {opts.map((o, n) => (<button key={o} type="button" aria-pressed={on === n} onClick={() => set(n)}>{on === n && <motion.i layoutId={`ms-${opts[0]}`} className="p-ms__pill" transition={{ type: "spring", stiffness: 500, damping: 34 }} />}<span>{o}</span></button>))}
+    </span>
+  );
+}
+
+/* ================= Liquid Gallery: the next picture washes in behind a curved glass edge ================= */
+export function LiquidGalleryPage() {
+  const shape = useOpt<string>("Shape", "Square"), radius = useOpt("Rounded corners", 28), edge = useOpt("Thickness of the glass edge", 1), split = useOpt("Colour split when moving fast", 1);
+  const bounce = useOpt("Bounce when it settles", 0.35), every = useOpt("Plays by itself every", 0), dropOn = useFlag("Glass drop under the pointer", true), dropSize = useOpt("Size of the drop", 150);
+  const pics = [1, 2, 3].map((n, k) => ({ src: useOpt(`Picture ${n}`, ["/media/highland.jpg", "/media/alpine.jpg", "/media/bali.jpg"][k]), title: useOpt(`Title ${n}`, ["Highland Escape", "Alpine Morning", "Island Calm"][k]) })); // eslint-disable-line react-hooks/rules-of-hooks
+  const places = ["Scottish Highlands, Scotland", "Dolomites, Italy", "Ubud, Bali"];
+  const k = useSpeed();
+  const [i, setI] = useState(0);
+  const [next, setNext] = useState<{ to: number; dir: 1 | -1 } | null>(null);
+  const prog = useMotionValue(0);
+  const box = useRef<HTMLDivElement>(null);
+  const [dim, setDim] = useState({ w: 520, h: 520 });
+  const [drop, setDrop] = useState<{ x: number; y: number } | null>(null);
+  const dragX = useRef<number | null>(null);
+  const W = shape === "Wide" ? 640 : shape === "Portrait" ? 420 : 520, H = shape === "Wide" ? 400 : 520;
+  useEffect(() => { const m = () => box.current && setDim({ w: box.current.offsetWidth, h: box.current.offsetHeight }); m(); const ro = new ResizeObserver(m); if (box.current) ro.observe(box.current); return () => ro.disconnect(); }, []);
+  const go = (to: number, dir: 1 | -1) => {
+    if (next) return; const t = (to + 3) % 3; setNext({ to: t, dir }); prog.set(0);
+    animate(prog, 1, { type: "spring", stiffness: 70 * k * k, damping: (18 - bounce * 12) * k, mass: 1, restDelta: 0.002, onComplete: () => { setI(t); setNext(null); prog.set(0); } });
+  };
+  useEffect(() => { if (!every) return; const t = setInterval(() => go(i + 1, 1), every * 1000); return () => clearInterval(t); });
+  // the moving edge is a curve; the new picture shows on one side of it
+  const path = useTransform(prog, (p) => {
+    const { w, h } = dim; const dir = next?.dir ?? 1; const pp = Math.min(1.08, p);
+    const base = dir === 1 ? w * (1.1 - pp * 1.3) : w * (-0.1 + pp * 1.3);
+    const bulge = Math.sin(Math.min(1, pp) * Math.PI) * w * 0.22 * dir;
+    const c = base - bulge;
+    return dir === 1 ? `M${w + 2},-2 L${base},-2 Q${c},${h / 2} ${base},${h + 2} L${w + 2},${h + 2} Z` : `M-2,-2 L${base},-2 Q${c},${h / 2} ${base},${h + 2} L-2,${h + 2} Z`;
+  });
+  const rimPath = useTransform(path, (d) => d.split(" L")[1] ? "M" + d.split(" L")[1].split(" L")[0] : "");
+  const fid = "lgx" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  const pic = pics[i], np = next ? pics[next.to] : null;
+  return (
+    <div className="p-lg" ref={box} style={{ width: W, height: H, borderRadius: radius }}
+      onPointerMove={(e) => { const r = box.current!.getBoundingClientRect(); if (dropOn) setDrop({ x: e.clientX - r.left, y: e.clientY - r.top }); if (dragX.current !== null && Math.abs(e.clientX - dragX.current) > 50) { go(i + (e.clientX < dragX.current ? 1 : -1), e.clientX < dragX.current ? 1 : -1); dragX.current = null; } }}
+      onPointerLeave={() => { setDrop(null); dragX.current = null; }} onPointerDown={(e) => { dragX.current = e.clientX; }} onPointerUp={() => { dragX.current = null; }}>
+      <img className="p-lg__img" src={pic.src} alt={pic.title} draggable={false} />
+      {np && (
+        <svg className="p-lg__wash" viewBox={`0 0 ${dim.w} ${dim.h}`} aria-hidden="true">
+          <defs><clipPath id={fid}><motion.path d={path} /></clipPath>
+            <filter id={fid + "f"} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation={1.2 * edge} /></filter></defs>
+          <image href={np.src} width={dim.w} height={dim.h} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${fid})`} />
+          {split > 0 && <motion.path d={rimPath} fill="none" stroke="rgba(255,60,60,.55)" strokeWidth={3 * edge} transform={`translate(${-3 * split} 0)`} filter={`url(#${fid}f)`} />}
+          {split > 0 && <motion.path d={rimPath} fill="none" stroke="rgba(60,140,255,.55)" strokeWidth={3 * edge} transform={`translate(${3 * split} 0)`} filter={`url(#${fid}f)`} />}
+          <motion.path d={rimPath} fill="none" stroke="rgba(255,255,255,.95)" strokeWidth={5 * edge} filter={`url(#${fid}f)`} />
+          <motion.path d={rimPath} fill="none" stroke="rgba(255,255,255,.35)" strokeWidth={22 * edge} style={{ filter: "blur(6px)" }} />
+        </svg>
+      )}
+      <AnimatePresence>
+        {drop && (<motion.span className="p-lg__drop" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1, left: drop.x, top: drop.y }} exit={{ opacity: 0, scale: 0.6 }}
+          transition={{ type: "spring", stiffness: 320, damping: 26 }} style={{ width: dropSize, height: dropSize, marginLeft: -dropSize / 2, marginTop: -dropSize / 2 }} aria-hidden="true" />)}
+      </AnimatePresence>
+      <div className="p-lg__cap">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span key={(np ?? pic).title} className="p-lg__t" initial={{ opacity: 0, y: 8, filter: "blur(4px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -4, filter: "blur(4px)" }} transition={{ duration: 0.28 }}>
+            <b>{(np ?? pic).title}</b><span>{places[next ? next.to : i]}</span>
+          </motion.span>
+        </AnimatePresence>
+        <span className="p-lg__dots">{pics.map((p, n) => (<button key={n} type="button" aria-label={`Show ${p.title}`} aria-current={(next ? next.to : i) === n} onClick={() => n !== i && go(n, n > i ? 1 : -1)}><motion.i animate={{ width: (next ? next.to : i) === n ? 16 : 5, opacity: (next ? next.to : i) === n ? 1 : 0.55 }} /></button>))}</span>
+      </div>
+      <button type="button" className="p-lg__nav l" aria-label="Previous picture" onClick={() => go(i - 1, -1)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg></button>
+      <button type="button" className="p-lg__nav r" aria-label="Next picture" onClick={() => go(i + 1, 1)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg></button>
+    </div>
+  );
+}

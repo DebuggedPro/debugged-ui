@@ -1,0 +1,222 @@
+"use client";
+/**
+ * MergingChipsPage — copied from Debugged UI.
+ * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
+ * The styles are inside the file, so there is nothing else to import.
+ */
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+
+const VARIANTS = ["filled", "bordered"] as const;
+
+type Variant = (typeof VARIANTS)[number];
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Settings from the sidebar (name -> value). Demos read them with useOpt. */
+type Opts = Record<string, string | number>;
+
+const OptsCtx = createContext<Opts>({});
+
+/** When set, Pair shows only this look (used by the copied code). */
+const VariantCtx = createContext<Variant | null>(null);
+
+function useOpt<T extends string | number>(name: string, fallback: T): T {
+  const o = useContext(OptsCtx);
+  const v = o[name];
+  if (v === undefined || v === "") return fallback;
+  return (typeof fallback === "number" ? Number(v) : v) as T;
+}
+
+/** "On"/"Off" switches from the sidebar. */
+function useFlag(name: string, fallback = true): boolean {
+  const v = useContext(OptsCtx)[name];
+  return v === undefined ? fallback : v === "On";
+}
+
+/** Shape and colour settings become CSS variables on the stage. */
+function optsToVars(o: Opts): Record<string, string> {
+  const s: Record<string, string> = {};
+  if (o["Ends"] === "Rounded") s["--ui-r"] = (typeof o["Corners"] === "number" && o["Corners"] < 28 ? o["Corners"] : 12) + "px";
+  else if (typeof o["Corners"] === "number" && o["Corners"] < 28) s["--ui-r"] = o["Corners"] + "px";
+  if (typeof o["Height"] === "number" && o["Height"] !== 44) s["--ui-h-md"] = Math.max(24, o["Height"]) + "px";
+  if (typeof o["Outline"] === "number" && o["Outline"] !== 1) s["--ui-border"] = Math.min(6, o["Outline"]) + "px";
+  if (typeof o["Animation speed"] === "number") s["--ui-speed"] = String(o["Animation speed"]);
+  if (o["Size"] === "S") s["--ui-scale"] = "0.86"; else if (o["Size"] === "L") s["--ui-scale"] = "1.16";
+  if (o["Colour"]) { s["--ui-accent"] = String(o["Colour"]); s["--ui-on"] = o["Colour"] === "#F5B800" ? "#1D1D1F" : "#FFFFFF"; }
+  if (o["Font"] && o["Font"] !== "Manrope" && o["Font"] !== "Your site's font") s["--ui-font"] = `"${o["Font"]}", var(--font-sans)`;
+  return s;
+}
+
+/** Animation speed from the sidebar: 2 means twice as fast. Springs get stiffer, durations shorter. */
+function useSpeed(): number {
+  const v = Number(useContext(OptsCtx)["Animation speed"] ?? 1);
+  return v > 0 ? v : 1;
+}
+
+function fast<T extends Record<string, unknown>>(t: T, k: number): T {
+  if (k === 1) return t;
+  const r: Record<string, unknown> = { ...t };
+  if (typeof r.stiffness === "number") r.stiffness = (r.stiffness as number) * k * k;
+  if (typeof r.damping === "number") r.damping = (r.damping as number) * k;
+  if (typeof r.duration === "number") r.duration = (r.duration as number) / k;
+  if (typeof r.delay === "number") r.delay = (r.delay as number) / k;
+  return r as T;
+}
+
+/** Page stages show the filled and the bordered look side by side, each under a small tag. */
+function Pair({ children, stack = false }: { children: (v: Variant) => React.ReactNode; stack?: boolean }) {
+  const only = useContext(VariantCtx);
+  if (only) return <div className="d-pair d-pair--one"><div className="d-col" data-variant={only}>{children(only)}</div></div>;
+  return (
+    <div className={`d-pair ${stack ? "d-pair--stack" : ""}`}>
+      {VARIANTS.map((v) => (<div key={v} className="d-col" data-variant={v}><span className="d-tag">{cap(v)}</span>{children(v)}</div>))}
+    </div>
+  );
+}
+
+/** Light that follows the cursor: writes --mx/--my/--hov on the element; CSS draws the glow. */
+function lit(strength = 0.35) {
+  return {
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => { const el = e.currentTarget, r = el.getBoundingClientRect(); el.style.setProperty("--mx", `${e.clientX - r.left}px`); el.style.setProperty("--my", `${e.clientY - r.top}px`); el.style.setProperty("--hov", "1"); el.style.setProperty("--lit", String(strength)); },
+    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => { e.currentTarget.style.setProperty("--hov", "0"); },
+  };
+}
+
+/** Lean: moves an element a few pixels towards the pointer while it hovers. */
+function lean(px = 3) {
+  return {
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => { const el = e.currentTarget, r = el.getBoundingClientRect(); const dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5; el.style.setProperty("--lx", `${(dx * 2 * px).toFixed(2)}px`); el.style.setProperty("--ly", `${(dy * 2 * px).toFixed(2)}px`); },
+    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => { e.currentTarget.style.setProperty("--lx", "0px"); e.currentTarget.style.setProperty("--ly", "0px"); },
+  };
+}
+
+/** Gooey filter: blobs drawn inside an element with filter:url(#id) melt into each other. */
+function Goo({ id, blur = 7 }: { id: string; blur?: number }) {
+  return (
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+      <defs><filter id={id} x="-20%" y="-50%" width="140%" height="200%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation={blur} result="b" />
+        <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g" />
+        <feComposite in="SourceGraphic" in2="g" operator="atop" />
+      </filter></defs>
+    </svg>
+  );
+}
+
+const gooId = (raw: string) => "goo" + raw.replace(/[^a-zA-Z0-9]/g, "");
+
+/* ================= Merging chips ================= */
+function Chips({ v, label: labelProp, options }: { v: Variant; label?: string; options?: string }) {
+  const label = labelProp ?? useOpt("Label above the chips", "Sizes in stock");
+  const opts = (options ?? useOpt("Options", "Small, Medium, Large, Extra large")).split(",").map((s) => s.trim()).filter(Boolean);
+  const join = useFlag("Chosen neighbours join"), speed = useOpt("Filling speed", 12), swell = useOpt("Swell towards the cursor", 3), sheen = useOpt("Sheen that follows the cursor", 0.35);
+  const k = useSpeed();
+  const [on, setOn] = useState<boolean[]>(() => opts.map((_, i) => i === 1 || i === 2));
+  const gid = gooId(useId());
+  const row = useRef<HTMLDivElement>(null);
+  const [rects, setRects] = useState<[number, number][]>([]);
+  useLayoutEffect(() => {
+    let raf = 0; const t0 = performance.now();
+    const m = () => { const els = row.current?.querySelectorAll<HTMLElement>(".p-chip"); if (els) setRects([...els].map((e) => [e.offsetLeft, e.offsetWidth])); if (performance.now() - t0 < 500) raf = requestAnimationFrame(m); };
+    m(); return () => cancelAnimationFrame(raf);
+  }, [on, opts.length]);
+  const sp = fast({ type: "spring" as const, stiffness: 200 + speed * 22, damping: 26 }, k);
+  return (
+    <fieldset className={`p-chips ${v}`} {...lit(sheen)}>
+      <legend>{label}</legend>
+      <div className="p-chips__row" ref={row}>
+        <Goo id={gid} blur={join ? 5 : 0.01} />
+        <div className="p-chips__shapes" style={{ filter: join ? `url(#${gid})` : undefined }} aria-hidden="true">
+          {rects.map(([x, w], i) => (
+            <motion.span key={i} className={`p-chips__blob ${on[i] ? "on" : ""}`} initial={false} animate={{ x, width: w, scale: on[i] ? 1 : 0.6, opacity: on[i] ? 1 : 0 }} transition={sp} />
+          ))}
+          {join && rects.map(([x, w], i) => (on[i] && on[i + 1] && rects[i + 1] ? <motion.span key={`b${i}`} className="p-chips__bridge" initial={{ opacity: 0, scaleX: 0 }} animate={{ opacity: 1, scaleX: 1 }} transition={sp} style={{ left: x + w - 10, width: rects[i + 1][0] - (x + w) + 20 }} /> : null))}
+        </div>
+        {opts.map((o, i) => (
+          <label key={o + i} className={`p-chip ${on[i] ? "on" : ""}`} {...lean(swell)}>
+            <input type="checkbox" checked={!!on[i]} onChange={() => setOn((s) => opts.map((_, kk) => (kk === i ? !s[kk] : !!s[kk])))} />
+            <motion.span className="p-chip__tick" initial={false} animate={{ width: on[i] ? 14 : 0, marginRight: on[i] ? 6 : 0, opacity: on[i] ? 1 : 0 }} transition={sp}><svg viewBox="0 0 16 16" aria-hidden="true"><path d={TICK} /></svg></motion.span>
+            {o}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function MergingChipsPage() { return <Pair>{(v) => <Chips v={v} />}</Pair>; }
+
+const TICK = "M3.5 8.5 6.5 11.5 12.5 4.5";
+
+const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
+.up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage .d-pair { display: flex; gap: 56px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.up-stage .d-pair--stack { flex-direction: column; gap: 40px; }
+.up-stage .d-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.up-stage .d-tag { font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .d-col { transition: opacity .3s; }
+.up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
+  --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;
+  --e1: cubic-bezier(.2, .7, .2, 1); --bounce: cubic-bezier(.3, 1.35, .5, 1); --t: calc(.22s / var(--ui-speed, 1));
+  --r: var(--ui-r, 999px); --h: var(--ui-h-md, 44px); --bw: var(--ui-border, 1px);
+  color: var(--ink); font-family: var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .d-pair { gap: 64px 48px; align-items: flex-start; zoom: var(--ui-scale, 1); }
+.up-stage .d-pair--one { gap: 0; }
+.up-stage .d-col { gap: 16px; }
+.up-stage .d-tag { font: 500 12px/1 var(--font-sans); color: var(--ink2); letter-spacing: 0; }
+.up-stage .p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.up-stage .p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-stage button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.up-stage input { font: inherit; color: inherit; }
+.up-stage svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-stage .p-lit { position: relative; isolation: isolate; }
+.up-stage .p-lit::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: var(--hov, 0); transition: opacity .3s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * .55)), transparent 70%); mix-blend-mode: soft-light; }
+.up-stage .filled.p-lit::after { background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * 1.4)), transparent 70%); mix-blend-mode: overlay; }
+.up-stage .p-chips { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; font: 500 14px/1 var(--ui-font, var(--font-sans)); }
+.up-stage .p-chips legend { padding: 0; margin-bottom: 8px; font: 500 14px/18px var(--ui-font, var(--font-sans)); }
+.up-stage .p-chips__row { position: relative; display: flex; gap: 6px; }
+.up-stage .p-chips__shapes { position: absolute; inset: -8px; padding: 8px; pointer-events: none; }
+.up-stage .p-chips__blob { position: absolute; left: 8px; top: 8px; height: var(--h); border-radius: var(--r); background: var(--fill); }
+.up-stage .p-chips.bordered .p-chips__blob { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.up-stage .p-chips__bridge { position: absolute; top: 18px; height: 24px; background: var(--fill); transform-origin: center; }
+.up-stage .p-chips.bordered .p-chips__bridge { background: transparent; }
+.up-stage .p-chip { position: relative; z-index: 1; display: inline-flex; align-items: center; height: var(--h); padding: 0 16px; border-radius: var(--r); cursor: pointer; white-space: nowrap; color: var(--ink);
+  translate: var(--lx, 0) var(--ly, 0); transition: color var(--t) var(--e1), background-color var(--t) var(--e1), box-shadow var(--t) var(--e1), translate .3s var(--e1); }
+.up-stage .p-chips.filled .p-chip:not(.on) { background: var(--soft); }
+.up-stage .p-chips.bordered .p-chip:not(.on) { box-shadow: inset 0 0 0 var(--bw) var(--edge); }
+.up-stage .p-chips.filled .p-chip.on { color: var(--on); }
+.up-stage .p-chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.up-stage .p-chip__tick { display: inline-flex; overflow: hidden; }
+.up-stage .p-chip__tick svg { flex: none; width: 14px; height: 14px; stroke-width: 2.2; }
+.up-stage .p-spin { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: p-spin .7s linear infinite; }
+@keyframes p-spin { to { rotate: 360deg; } }
+@media (max-width: 809px) {
+  .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
+  .up-stage { grid-template-columns: minmax(0, 1fr); }
+  .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
+  .up-stage .p-chips__row { flex-wrap: wrap; }
+  .up-stage .p-chips__shapes { display: none; }
+  .up-stage .p-chips.filled .p-chip.on { background: var(--fill); }
+  .up-stage .p-chips.bordered .p-chip.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
+}`;
+
+/** Drop-in component: the "Copy as" look and the settings you chose on the page are baked in below. */
+export default function MergingChipsPageComponent() {
+  return (
+    <div className="up-stage" style={optsToVars(OPTS) as React.CSSProperties}>
+      <style>{STYLES}</style>
+      <OptsCtx.Provider value={OPTS}>
+        <VariantCtx.Provider value={VARIANT}>
+          <MergingChipsPage />
+        </VariantCtx.Provider>
+      </OptsCtx.Provider>
+    </div>
+  );
+}
+
+const VARIANT: Variant | null = /*@VARIANT*/null;
+const OPTS: Opts = /*@OPTS*/{};

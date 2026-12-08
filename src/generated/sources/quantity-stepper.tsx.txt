@@ -1,0 +1,198 @@
+"use client";
+/**
+ * QuantityPage — copied from Debugged UI.
+ * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
+ * The styles are inside the file, so there is nothing else to import.
+ */
+import { createContext, useContext, useId, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+
+const VARIANTS = ["filled", "bordered"] as const;
+
+type Variant = (typeof VARIANTS)[number];
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Settings from the sidebar (name -> value). Demos read them with useOpt. */
+type Opts = Record<string, string | number>;
+
+const OptsCtx = createContext<Opts>({});
+
+/** When set, Pair shows only this look (used by the copied code). */
+const VariantCtx = createContext<Variant | null>(null);
+
+function useOpt<T extends string | number>(name: string, fallback: T): T {
+  const o = useContext(OptsCtx);
+  const v = o[name];
+  if (v === undefined || v === "") return fallback;
+  return (typeof fallback === "number" ? Number(v) : v) as T;
+}
+
+/** Shape and colour settings become CSS variables on the stage. */
+function optsToVars(o: Opts): Record<string, string> {
+  const s: Record<string, string> = {};
+  if (o["Ends"] === "Rounded") s["--ui-r"] = (typeof o["Corners"] === "number" && o["Corners"] < 28 ? o["Corners"] : 12) + "px";
+  else if (typeof o["Corners"] === "number" && o["Corners"] < 28) s["--ui-r"] = o["Corners"] + "px";
+  if (typeof o["Height"] === "number" && o["Height"] !== 44) s["--ui-h-md"] = Math.max(24, o["Height"]) + "px";
+  if (typeof o["Outline"] === "number" && o["Outline"] !== 1) s["--ui-border"] = Math.min(6, o["Outline"]) + "px";
+  if (typeof o["Animation speed"] === "number") s["--ui-speed"] = String(o["Animation speed"]);
+  if (o["Size"] === "S") s["--ui-scale"] = "0.86"; else if (o["Size"] === "L") s["--ui-scale"] = "1.16";
+  if (o["Colour"]) { s["--ui-accent"] = String(o["Colour"]); s["--ui-on"] = o["Colour"] === "#F5B800" ? "#1D1D1F" : "#FFFFFF"; }
+  if (o["Font"] && o["Font"] !== "Manrope" && o["Font"] !== "Your site's font") s["--ui-font"] = `"${o["Font"]}", var(--font-sans)`;
+  return s;
+}
+
+/** Animation speed from the sidebar: 2 means twice as fast. Springs get stiffer, durations shorter. */
+function useSpeed(): number {
+  const v = Number(useContext(OptsCtx)["Animation speed"] ?? 1);
+  return v > 0 ? v : 1;
+}
+
+function fast<T extends Record<string, unknown>>(t: T, k: number): T {
+  if (k === 1) return t;
+  const r: Record<string, unknown> = { ...t };
+  if (typeof r.stiffness === "number") r.stiffness = (r.stiffness as number) * k * k;
+  if (typeof r.damping === "number") r.damping = (r.damping as number) * k;
+  if (typeof r.duration === "number") r.duration = (r.duration as number) / k;
+  if (typeof r.delay === "number") r.delay = (r.delay as number) / k;
+  return r as T;
+}
+
+/** Page stages show the filled and the bordered look side by side, each under a small tag. */
+function Pair({ children, stack = false }: { children: (v: Variant) => React.ReactNode; stack?: boolean }) {
+  const only = useContext(VariantCtx);
+  if (only) return <div className="d-pair d-pair--one"><div className="d-col" data-variant={only}>{children(only)}</div></div>;
+  return (
+    <div className={`d-pair ${stack ? "d-pair--stack" : ""}`}>
+      {VARIANTS.map((v) => (<div key={v} className="d-col" data-variant={v}><span className="d-tag">{cap(v)}</span>{children(v)}</div>))}
+    </div>
+  );
+}
+
+/** Lean: moves an element a few pixels towards the pointer while it hovers. */
+function lean(px = 3) {
+  return {
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => { const el = e.currentTarget, r = el.getBoundingClientRect(); const dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5; el.style.setProperty("--lx", `${(dx * 2 * px).toFixed(2)}px`); el.style.setProperty("--ly", `${(dy * 2 * px).toFixed(2)}px`); },
+    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => { e.currentTarget.style.setProperty("--lx", "0px"); e.currentTarget.style.setProperty("--ly", "0px"); },
+  };
+}
+
+/** Gooey filter: blobs drawn inside an element with filter:url(#id) melt into each other. */
+function Goo({ id, blur = 7 }: { id: string; blur?: number }) {
+  return (
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+      <defs><filter id={id} x="-20%" y="-50%" width="140%" height="200%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation={blur} result="b" />
+        <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g" />
+        <feComposite in="SourceGraphic" in2="g" operator="atop" />
+      </filter></defs>
+    </svg>
+  );
+}
+
+const gooId = (raw: string) => "goo" + raw.replace(/[^a-zA-Z0-9]/g, "");
+
+/* ================= Quantity stepper ================= */
+function Qty({ v }: { v: Variant }) {
+  const max = useOpt("Highest count", 99), gap = useOpt("Space between the parts", 6), split = useOpt("Splitting speed", 11), leanPx = useOpt("Lean towards the cursor", 3), zero = useOpt("Wording at zero", "Add to bag");
+  const k = useSpeed();
+  const [n, setN] = useState(0);
+  const [dir, setDir] = useState(1);
+  const gid = gooId(useId());
+  const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const set = (d: number) => { setDir(d); setN((x) => Math.max(0, Math.min(max, x + d))); };
+  const press = (d: number) => { set(d); let t = 400; const go = () => { set(d); t = Math.max(60, t * 0.8); hold.current = setTimeout(go, t); }; hold.current = setTimeout(go, t); };
+  const release = () => clearTimeout(hold.current);
+  const open = n > 0;
+  const sp = fast({ type: "spring" as const, stiffness: 110 + split * 15, damping: 19 }, k);
+  const W = 168, side = 44, mid = W - 2 * side - 2 * gap;
+  return (
+    <div className={`p-qty ${v}`} style={{ width: W }} {...lean(leanPx)}>
+      <Goo id={gid} blur={6} />
+      <div className="p-qty__shapes" style={{ filter: `url(#${gid})` }} aria-hidden="true">
+        <motion.span className="p-qty__blob" animate={{ x: open ? 0 : 0, width: open ? side : W }} transition={sp} />
+        <motion.span className="p-qty__blob" animate={{ x: open ? side + gap : 0, width: open ? mid : W, opacity: 1 }} transition={sp} />
+        <motion.span className="p-qty__blob" animate={{ x: open ? W - side : 0, width: open ? side : W }} transition={sp} />
+      </div>
+      <AnimatePresence initial={false}>
+        {!open ? (
+          <motion.button key="add" type="button" className="p-qty__add" onClick={() => set(1)} initial={{ opacity: 0, filter: "blur(4px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} exit={{ opacity: 0, filter: "blur(4px)" }} transition={{ duration: 0.2 / k }}>{zero}</motion.button>
+        ) : (
+          <motion.div key="row" className="p-qty__row" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 / k, delay: 0.05 / k }}>
+            <button type="button" aria-label="Remove one" style={{ width: side }} onPointerDown={() => press(-1)} onPointerUp={release} onPointerLeave={release}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" /></svg></button>
+            <span className="p-qty__n" style={{ width: mid }} aria-live="polite"><AnimatePresence mode="popLayout" initial={false}><motion.span key={n} initial={{ y: dir * 16, opacity: 0, filter: "blur(3px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} exit={{ y: -dir * 16, opacity: 0, filter: "blur(3px)" }} transition={fast({ type: "spring" as const, stiffness: 520, damping: 34 }, k)}>{n}</motion.span></AnimatePresence></span>
+            <button type="button" aria-label="Add one" style={{ width: side }} disabled={n >= max} onPointerDown={() => press(1)} onPointerUp={release} onPointerLeave={release}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9" /></svg></button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function QuantityPage() { return <Pair>{(v) => <Qty v={v} />}</Pair>; }
+
+const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+
+const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
+.up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage .d-pair { display: flex; gap: 56px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.up-stage .d-pair--stack { flex-direction: column; gap: 40px; }
+.up-stage .d-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.up-stage .d-tag { font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .d-col { transition: opacity .3s; }
+.up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
+  --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;
+  --e1: cubic-bezier(.2, .7, .2, 1); --bounce: cubic-bezier(.3, 1.35, .5, 1); --t: calc(.22s / var(--ui-speed, 1));
+  --r: var(--ui-r, 999px); --h: var(--ui-h-md, 44px); --bw: var(--ui-border, 1px);
+  color: var(--ink); font-family: var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .d-pair { gap: 64px 48px; align-items: flex-start; zoom: var(--ui-scale, 1); }
+.up-stage .d-pair--one { gap: 0; }
+.up-stage .d-col { gap: 16px; }
+.up-stage .d-tag { font: 500 12px/1 var(--font-sans); color: var(--ink2); letter-spacing: 0; }
+.up-stage .p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.up-stage .p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-stage button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.up-stage input { font: inherit; color: inherit; }
+.up-stage svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-stage .p-lit { position: relative; isolation: isolate; }
+.up-stage .p-lit::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: var(--hov, 0); transition: opacity .3s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * .55)), transparent 70%); mix-blend-mode: soft-light; }
+.up-stage .filled.p-lit::after { background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * 1.4)), transparent 70%); mix-blend-mode: overlay; }
+.up-stage .p-qty { position: relative; height: var(--h); font: 600 15px/1 var(--ui-font, var(--font-sans)); color: var(--on); translate: var(--lx, 0) 0; transition: translate .3s var(--e1); }
+.up-stage .p-qty.bordered { color: var(--ink); }
+.up-stage .p-qty__shapes { position: absolute; inset: -12px; padding: 12px; pointer-events: none; }
+.up-stage .p-qty__blob { position: absolute; left: 12px; top: 12px; height: var(--h); border-radius: var(--r); background: var(--fill); }
+.up-stage .p-qty.bordered .p-qty__blob { background: #2A2A2D; box-shadow: inset 0 0 0 var(--bw) var(--edge); }
+.up-stage .p-qty__add { position: absolute; inset: 0; border-radius: var(--r); font-weight: 600; }
+.up-stage .p-qty__row { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; }
+.up-stage .p-qty__row button { display: grid; place-items: center; height: var(--h); border-radius: var(--r); transition: scale .2s var(--bounce); }
+.up-stage .p-qty__row button:active { scale: .9; }
+.up-stage .p-qty__row button:disabled { opacity: .35; }
+.up-stage .p-qty__row svg { width: 16px; height: 16px; stroke-width: 2; }
+.up-stage .p-qty__n { position: relative; display: grid; place-items: center; overflow: hidden; height: var(--h); font-variant-numeric: tabular-nums; }
+.up-stage .p-spin { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: p-spin .7s linear infinite; }
+@keyframes p-spin { to { rotate: 360deg; } }
+@media (max-width: 809px) {
+  .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
+  .up-stage { grid-template-columns: minmax(0, 1fr); }
+  .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
+}`;
+
+/** Drop-in component: the "Copy as" look and the settings you chose on the page are baked in below. */
+export default function QuantityPageComponent() {
+  return (
+    <div className="up-stage" style={optsToVars(OPTS) as React.CSSProperties}>
+      <style>{STYLES}</style>
+      <OptsCtx.Provider value={OPTS}>
+        <VariantCtx.Provider value={VARIANT}>
+          <QuantityPage />
+        </VariantCtx.Provider>
+      </OptsCtx.Provider>
+    </div>
+  );
+}
+
+const VARIANT: Variant | null = /*@VARIANT*/null;
+const OPTS: Opts = /*@OPTS*/{};

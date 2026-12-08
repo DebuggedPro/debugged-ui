@@ -26,7 +26,7 @@ export default function TemplateView({ slug, source }: { slug: string; source: s
             {help && (
               <motion.div className="paste-pop" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
                 <p>Copy code gives you one React file with the dashboard, its {t.name.toLowerCase()} data and every style inside.</p>
-                <dl><dt>Install</dt><dd><code>npm i framer-motion</code></dd><dt>Use</dt><dd>Save as <code>{t.slug}-dashboard.tsx</code> and render the default export on a full page.</dd><dt>Your data</dt><dd>Edit the <code>TPL_…</code> object near the end of the file. See <Link href="/docs#templates">the docs</Link>.</dd></dl>
+                <dl><dt>Install</dt><dd><code>npm i framer-motion</code></dd><dt>Use</dt><dd>Save as <code>{t.slug}-dashboard.tsx</code> and render the default export on a full page.</dd><dt>Your data</dt><dd>Edit the <code>TPL_…</code> object near the end of the file. See <Link href="/docs/templates">the docs</Link>.</dd></dl>
               </motion.div>
             )}
           </AnimatePresence>

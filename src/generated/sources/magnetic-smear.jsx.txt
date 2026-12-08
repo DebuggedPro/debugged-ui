@@ -1,0 +1,166 @@
+"use client";
+/**
+ * MagneticSmearPage — copied from DUI.
+ * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
+ * The styles are inside the file, so there is nothing else to import.
+ * The pictures load from /media and /glass: put your own images there or change the paths.
+ */
+import { createContext, useState } from "react";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+const VARIANTS = ["filled", "bordered"];
+const OptsCtx = createContext({});
+/** When set, Pair shows only this look (used by the copied code). */
+const VariantCtx = createContext(null);
+/** Shape and colour settings become CSS variables on the stage. */
+function optsToVars(o) {
+    const s = {};
+    if (o["Ends"] === "Rounded")
+        s["--ui-r"] = (typeof o["Corners"] === "number" && o["Corners"] < 28 ? o["Corners"] : 12) + "px";
+    else if (typeof o["Corners"] === "number" && o["Corners"] < 28)
+        s["--ui-r"] = o["Corners"] + "px";
+    if (typeof o["Height"] === "number" && o["Height"] !== 44)
+        s["--ui-h-md"] = Math.max(24, o["Height"]) + "px";
+    if (typeof o["Outline"] === "number" && o["Outline"] !== 1)
+        s["--ui-border"] = Math.min(6, o["Outline"]) + "px";
+    if (typeof o["Animation speed"] === "number")
+        s["--ui-speed"] = String(o["Animation speed"]);
+    if (o["Size"] === "S")
+        s["--ui-scale"] = "0.86";
+    else if (o["Size"] === "L")
+        s["--ui-scale"] = "1.16";
+    if (o["Colour"]) {
+        s["--ui-accent"] = String(o["Colour"]);
+        s["--ui-on"] = o["Colour"] === "#F5B800" ? "#1D1D1F" : "#FFFFFF";
+    }
+    if (o["Font"] && o["Font"] !== "Manrope" && o["Font"] !== "Your site's font")
+        s["--ui-font"] = `"${o["Font"]}", var(--font-sans)`;
+    return s;
+}
+/* ================= Magnetic Smear: cards lean after the pointer and smear while they move ================= */
+const SMEAR = [
+    { src: "/media/highland.jpg", title: "Highland Escape", place: "Scottish Highlands" },
+    { src: "/media/alpine.jpg", title: "Alpine Morning", place: "Dolomites, Italy" },
+    { src: "/media/bali.jpg", title: "Bali Bliss", place: "Uluwatu Beach, Bali" },
+];
+function SmearCard({ pic, live, dark }) {
+    const x = useMotionValue(0), y = useMotionValue(0);
+    const sx = useSpring(x, { stiffness: 170, damping: 15 }), sy = useSpring(y, { stiffness: 170, damping: 15 });
+    const rot = useTransform(sx, [-40, 40], [-4, 4]);
+    const vx = useTransform(() => sx.getVelocity()), vy = useTransform(() => sy.getVelocity());
+    const blur = useTransform(() => { const v = Math.hypot(vx.get(), vy.get()); return v < 20 ? "none" : `blur(${Math.min(5, v / 160).toFixed(2)}px)`; });
+    const ghostX = useTransform(vx, (v) => Math.max(-26, Math.min(26, -v / 22)));
+    const ghostY = useTransform(vy, (v) => Math.max(-18, Math.min(18, -v / 22)));
+    return (<motion.span className={`p-ms__card ${dark ? "dark" : ""}`} style={{ x: sx, y: sy, rotate: rot }} onPointerMove={(e) => { if (!live)
+        return; const r = e.currentTarget.getBoundingClientRect(); x.set((e.clientX - r.left - r.width / 2) * 0.22); y.set((e.clientY - r.top - r.height / 2) * 0.16); }} onPointerLeave={() => { x.set(0); y.set(0); }}>
+      <motion.img className="p-ms__ghost" src={pic.src} alt="" draggable={false} style={{ x: ghostX, y: ghostY, filter: blur }}/>
+      <motion.img src={pic.src} alt="" draggable={false} style={{ filter: blur }}/>
+      <span className="p-ms__text"><span className="p-ms__title">{pic.title}</span><span className="p-ms__place">{pic.place}</span><button type="button" className="p-ms__cta" tabIndex={live ? 0 : -1}>Let’s explore</button></span>
+    </motion.span>);
+}
+function MagneticSmearPage() {
+    const [i, setI] = useState(0);
+    const [single, setSingle] = useState(false);
+    const [dark, setDark] = useState(false);
+    const pos = (k) => ((k - i + 4) % 3) - 1; // -1 left, 0 centre, 1 right
+    return (<div className="p-ms">
+      <div className="p-ms__gallery">
+        {SMEAR.map((p, k) => {
+            const at = pos(k);
+            if (single && at !== 0)
+                return null;
+            return (<motion.span key={p.src} className="p-ms__slot" initial={false} animate={{ x: at * 132, scale: at ? 0.78 : 1, zIndex: at ? 1 : 2, opacity: 1, filter: at ? "brightness(.86)" : "brightness(1)" }} transition={{ duration: 0.62, ease: [0.22, 0.9, 0.24, 1] }} onClick={() => at && setI(k)}>
+            <SmearCard pic={p} live={at === 0} dark={dark}/>
+          </motion.span>);
+        })}
+        <span className="p-ms__arrows">
+          <button type="button" className="p-ms__arrow" aria-label="Previous" onClick={() => setI((i + 2) % 3)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+          <button type="button" className="p-ms__arrow" aria-label="Next" onClick={() => setI((i + 1) % 3)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+        </span>
+      </div>
+      <div className="p-ms__bar">
+        <MiniSeg opts={["Gallery", "Single"]} on={single ? 1 : 0} set={(n) => setSingle(n === 1)}/>
+        <MiniSeg opts={["Light", "Dark"]} on={dark ? 1 : 0} set={(n) => setDark(n === 1)}/>
+      </div>
+    </div>);
+}
+function MiniSeg({ opts, on, set }) {
+    return (<span className="p-ms__switch" role="group">
+      {opts.map((o, n) => (<button key={o} type="button" aria-pressed={on === n} onClick={() => set(n)}>{on === n && <motion.i layoutId={`ms-${opts[0]}`} className="p-ms__pill" transition={{ type: "spring", stiffness: 500, damping: 34 }}/>}<span>{o}</span></button>))}
+    </span>);
+}
+const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
+.up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage .d-pair { display: flex; gap: 56px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.up-stage .d-pair--stack { flex-direction: column; gap: 40px; }
+.up-stage .d-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.up-stage .d-tag { font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .d-col { transition: opacity .3s; }
+.up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
+  --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;
+  --e1: cubic-bezier(.2, .7, .2, 1); --bounce: cubic-bezier(.3, 1.35, .5, 1); --t: calc(.22s / var(--ui-speed, 1));
+  --r: var(--ui-r, 999px); --h: var(--ui-h-md, 44px); --bw: var(--ui-border, 1px);
+  color: var(--ink); font-family: var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .d-pair { gap: 64px 48px; align-items: flex-start; zoom: var(--ui-scale, 1); }
+.up-stage .d-pair--one { gap: 0; }
+.up-stage .d-col { gap: 16px; }
+.up-stage .d-tag { font: 500 12px/1 var(--font-sans); color: var(--ink2); letter-spacing: 0; }
+.up-stage .p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.up-stage .p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-stage button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.up-stage input { font: inherit; color: inherit; }
+.up-stage svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-stage .p-lit { position: relative; isolation: isolate; }
+.up-stage .p-lit::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: var(--hov, 0); transition: opacity .3s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * .55)), transparent 70%); mix-blend-mode: soft-light; }
+.up-stage .filled.p-lit::after { background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * 1.4)), transparent 70%); mix-blend-mode: overlay; }
+.up-stage .p-spin { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: p-spin .7s linear infinite; }
+@keyframes p-spin { to { rotate: 360deg; } }
+@media (max-width: 809px) {
+  .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
+  .up-stage { grid-template-columns: minmax(0, 1fr); }
+  .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
+}
+.up-stage .p-ms { display: grid; justify-items: center; gap: 0; width: 536px; max-width: 100%; }
+.up-stage .p-ms__gallery { position: relative; width: 536px; height: 291px; display: grid; place-items: start center; }
+.up-stage .p-ms__slot { grid-area: 1 / 1; display: block; cursor: pointer; }
+.up-stage .p-ms__card { position: relative; display: block; width: 260px; height: 260px; border-radius: 26px; overflow: hidden; background: #2A2A2D; border: 4px solid #2A2A2D; box-shadow: 0 18px 40px -18px rgb(0 0 0 / .7); }
+.up-stage .p-ms__card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 22px; }
+.up-stage .p-ms__ghost { opacity: .45; mix-blend-mode: screen; }
+.up-stage .p-ms__card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 40%, rgb(0 0 0 / .45)); border-radius: 22px; }
+.up-stage .p-ms__card.dark::after { background: linear-gradient(rgb(0 0 0 / .2), rgb(0 0 0 / .7)); }
+.up-stage .p-ms__text { position: absolute; z-index: 1; left: 0; right: 0; top: 129px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 17.6px 17.6px; color: #fff; text-align: center; }
+.up-stage .p-ms__title { font: 700 26px/36px var(--font-sans); letter-spacing: -.06em; }
+.up-stage .p-ms__place { margin-top: -8px; font: 500 13.5px/18px var(--font-sans); }
+.up-stage .p-ms__cta { width: 217px; height: 42px; margin-top: 2px; border-radius: 999px; background: #0A0A0B; color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); font: 600 12.5px/1 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
+.up-stage .p-ms__arrows { position: absolute; z-index: 5; top: 241px; display: flex; gap: 8px; }
+.up-stage .p-ms__arrow { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 50%; color: #fff; background: rgb(255 255 255 / .1); backdrop-filter: blur(8px);
+  box-shadow: inset 1px 1px .5px rgb(255 255 255 / .6), inset -1px -1px .5px rgb(255 255 255 / .32); transition: scale .18s cubic-bezier(.3, 0, .2, 1); }
+.up-stage .p-ms__arrow:active { scale: .9; }
+.up-stage .p-ms__arrow svg { width: 15px; height: 15px; stroke-width: 2; }
+.up-stage .p-ms__bar { display: flex; gap: 8px; margin-top: 77px; }
+.up-stage .p-ms__switch { display: flex; gap: 2px; height: 40px; padding: 3px; border-radius: 999px; background: #161618; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }
+.up-stage .p-ms__switch button { position: relative; padding: 0 12px; border-radius: 999px; font: 500 12.5px/1 var(--font-sans); color: var(--ink2); transition: color .2s; }
+.up-stage .p-ms__switch button[aria-pressed="true"] { color: var(--dark); }
+.up-stage .p-ms__switch button span { position: relative; }
+.up-stage .p-ms__pill { position: absolute; inset: 0; border-radius: 999px; background: var(--ink); }
+
+@media (max-width: 809px) {
+  .up-stage .p-ms { zoom: .6; }
+}`;
+/** Drop-in component. The "Copy as" look and the settings you chose on the page are baked in below;
+ *  pass `variant` ("filled" or "bordered") or `opts` (setting name -> value) to override them. */
+export default function MagneticSmearPageComponent({ variant = VARIANT, opts } = {}) {
+    const o = { ...OPTS, ...opts };
+    return (<div className="up-stage" style={optsToVars(o)}>
+      <style>{STYLES}</style>
+      <OptsCtx.Provider value={o}>
+        <VariantCtx.Provider value={variant}>
+          <MagneticSmearPage />
+        </VariantCtx.Provider>
+      </OptsCtx.Provider>
+    </div>);
+}
+const VARIANT = /*@VARIANT*/ null;
+const OPTS = /*@OPTS*/ {};

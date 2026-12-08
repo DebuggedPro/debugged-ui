@@ -157,13 +157,15 @@ const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -a
   .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
 }`;
 
-/** Drop-in component: the "Copy as" look and the settings you chose on the page are baked in below. */
-export default function SwitchPageComponent() {
+/** Drop-in component. The "Copy as" look and the settings you chose on the page are baked in below;
+ *  pass `variant` ("filled" or "bordered") or `opts` (setting name -> value) to override them. */
+export default function SwitchPageComponent({ variant = VARIANT, opts }: { variant?: Variant | null; opts?: Opts } = {}) {
+  const o: Opts = { ...OPTS, ...opts };
   return (
-    <div className="up-stage" style={optsToVars(OPTS) as React.CSSProperties}>
+    <div className="up-stage" style={optsToVars(o) as React.CSSProperties}>
       <style>{STYLES}</style>
-      <OptsCtx.Provider value={OPTS}>
-        <VariantCtx.Provider value={VARIANT}>
+      <OptsCtx.Provider value={o}>
+        <VariantCtx.Provider value={variant}>
           <SwitchPage />
         </VariantCtx.Provider>
       </OptsCtx.Provider>

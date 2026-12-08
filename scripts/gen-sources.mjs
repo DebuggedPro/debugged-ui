@@ -111,6 +111,7 @@ const BASE_CSS = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, 
 .up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }`;
 
 let count = 0;
+const META = {};
 for (const [id, exp] of Object.entries(MAP)) {
   const need = new Set(); const stack = [exp, "OptsCtx", "VariantCtx", "optsToVars", "Opts", "Variant"];
   while (stack.length) {
@@ -139,13 +140,15 @@ ${body}
 
 const STYLES = \`${styles}\`;
 
-/** Drop-in component: the "Copy as" look and the settings you chose on the page are baked in below. */
-export default function ${exp}Component() {
+/** Drop-in component. The "Copy as" look and the settings you chose on the page are baked in below;
+ *  pass \`variant\` ("filled" or "bordered") or \`opts\` (setting name -> value) to override them. */
+export default function ${exp}Component({ variant = VARIANT, opts }: { variant?: Variant | null; opts?: Opts } = {}) {
+  const o: Opts = { ...OPTS, ...opts };
   return (
-    <div className="up-stage" style={optsToVars(OPTS) as React.CSSProperties}>
+    <div className="up-stage" style={optsToVars(o) as React.CSSProperties}>
       <style>{STYLES}</style>
-      <OptsCtx.Provider value={OPTS}>
-        <VariantCtx.Provider value={VARIANT}>
+      <OptsCtx.Provider value={o}>
+        <VariantCtx.Provider value={variant}>
           <${exp} />
         </VariantCtx.Provider>
       </OptsCtx.Provider>
@@ -158,9 +161,45 @@ const OPTS: Opts = /*@OPTS*/{};
 `;
   const finalFile = file;
   fs.writeFileSync(path.join(outDir, `${id}.tsx.txt`), finalFile);
+  // JavaScript flavour: the same file with the types stripped
+  const js = ts.transpileModule(finalFile, { compilerOptions: { jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, removeComments: false } }).outputText;
+  fs.writeFileSync(path.join(outDir, `${id}.jsx.txt`), js.replace(/\n{3,}/g, "\n\n"));
+  META[id] = { deps: Object.keys(byMod).filter((m) => m !== "react" && m !== "react-dom"), lines: finalFile.split("\n").length, bytes: Buffer.byteLength(finalFile), media: usesMedia };
   count++;
 }
-console.log(`gen-sources: wrote ${count} component sources to src/generated/sources`);
+console.log(`gen-sources: wrote ${count} component sources (TS and JS) to src/generated/sources`);
+fs.writeFileSync(path.join(root, "src/generated/meta.json"), JSON.stringify(META, null, 1) + "\n");
+
+// ---------- shadcn-compatible registry + llms.txt in public/ (rebuilt on every dev and build) ----------
+const SITE_URL = (fs.readFileSync(path.join(root, "src/lib/site.ts"), "utf8").match(/SITE_URL = "([^"]+)"/) || [])[1] || "https://dui.example.com";
+const catSrc = fs.readFileSync(path.join(root, "src/lib/catalog.ts"), "utf8");
+const CATALOG = JSON.parse(catSrc.slice(catSrc.indexOf("export const ITEMS: Item[] = ") + 29, catSrc.lastIndexOf("];") + 1));
+const regDir = path.join(root, "public/r");
+fs.mkdirSync(regDir, { recursive: true });
+const regItems = [];
+for (const it of CATALOG) {
+  if (!META[it.id]) continue;
+  const content = fs.readFileSync(path.join(outDir, `${it.id}.tsx.txt`), "utf8");
+  const item = {
+    $schema: "https://ui.shadcn.com/schema/registry-item.json",
+    name: it.id, type: "registry:component", title: it.name, description: it.summary, author: "Nitin Kanish",
+    dependencies: META[it.id].deps,
+    files: [{ path: `components/dui/${it.id}.tsx`, type: "registry:component", content }],
+    categories: [it.category.toLowerCase()],
+  };
+  fs.writeFileSync(path.join(regDir, `${it.id}.json`), JSON.stringify(item, null, 2) + "\n");
+  const { files, $schema, ...rest } = item; void $schema;
+  regItems.push({ ...rest, files: files.map(({ content: _c, ...f }) => { void _c; return f; }) });
+}
+fs.writeFileSync(path.join(regDir, "registry.json"), JSON.stringify({ $schema: "https://ui.shadcn.com/schema/registry.json", name: "dui", homepage: SITE_URL, items: regItems }, null, 2) + "\n");
+const llms = [
+  "# DUI", "", "> Interfaces you can feel. Copy-paste React components built on shaders, springs and physics, by Nitin Kanish. Each component is one self-contained TSX file with its styles inside; it needs react and framer-motion.", "",
+  "## Docs", "", `- [Introduction](${SITE_URL}/docs)`, `- [Installation](${SITE_URL}/docs/installation)`, `- [Usage and theming](${SITE_URL}/docs/usage)`, `- [CLI, registry and AI](${SITE_URL}/docs/cli)`, `- [Live playground](${SITE_URL}/docs/playground)`, `- [Templates](${SITE_URL}/docs/templates)`, "",
+  "## Components", "", ...CATALOG.filter((i) => META[i.id]).map((i) => `- [${i.name}](${SITE_URL}/component/${i.id}): ${i.summary} Install: \`npx shadcn@latest add ${SITE_URL}/r/${i.id}.json\``), "",
+  "## Registry", "", `- ${SITE_URL}/r/registry.json`, "",
+].join("\n");
+fs.writeFileSync(path.join(root, "public/llms.txt"), llms);
+console.log(`gen-sources: wrote ${regItems.length} registry items to public/r and public/llms.txt (site ${SITE_URL})`);
 
 // ---------- Dashboard templates: one self-contained file per industry ----------
 function bundle(roots) {

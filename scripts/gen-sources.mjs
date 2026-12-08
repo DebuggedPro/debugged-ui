@@ -17,7 +17,7 @@ const tplOutDir = path.join(root, "src/generated/templates");
 fs.mkdirSync(tplOutDir, { recursive: true });
 const FILES = ["shared.tsx", "page-controls.tsx", "page-overlays.tsx", "page-media.tsx", "page-patterns.tsx"].map((f) => path.join(demoDir, f));
 // dashboard templates: shell, model, theme and every industry's data
-const TPL_FILES = ["model.tsx", "theme.tsx", "look.tsx", "sop.tsx", "data-ops.tsx", "data-field.tsx"].map((f) => path.join(tplDir, f));
+const TPL_FILES = ["model.tsx", "theme.tsx", "look.tsx", "sop.tsx", "focus.tsx", "data-ops.tsx", "data-field.tsx"].map((f) => path.join(tplDir, f));
 const decls = new Map(); // name -> { file, order, text, idents:Set }
 const imports = new Map(); // imported name -> module
 let order = 0;

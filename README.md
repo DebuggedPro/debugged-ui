@@ -80,9 +80,9 @@ Shape and colour settings become CSS variables on the stage. The rest are read b
 
 ## Templates and docs
 
-`/templates` has a daily SOP dashboard for each of 21 industries: SaaS / IT ops, e-commerce, retail, restaurant, hotel, healthcare clinic, pharmacy, manufacturing, logistics / fleet, warehouse, construction, real estate, fintech / banking, school, HR, CRM / sales, marketing agency, gym, salon / spa, auto dealership and agriculture. They share one shell (`src/components/templates/sop.tsx`) built from DUI components, so each industry is only data (`data-ops.tsx`, `data-field.tsx`, typed by `model.tsx`). Appearance settings are CSS variables applied before the first paint (`theme.tsx`, `look.tsx`). `npm run gen` also writes one copy-paste file per template to `src/generated/templates/<slug>.tsx.txt`.
+`/templates` has a daily SOP dashboard for each of 21 industries: SaaS / IT ops, e-commerce, retail, restaurant, hotel, healthcare clinic, pharmacy, manufacturing, logistics / fleet, warehouse, construction, real estate, fintech / banking, school, HR, CRM / sales, marketing agency, gym, salon / spa, auto dealership and agriculture. They share one shell (`src/components/templates/sop.tsx`) built from DUI components, with two layouts: **Xyroo** (the warm board) and **Focus** (`focus.tsx`, a dark daily plan with a timeline, glowing widgets and many DUI components). SaaS / IT ops, CRM / sales, marketing agency, healthcare clinic, manufacturing, logistics / fleet and school open in Focus by default, and Appearance › Layout switches any template, so each industry is only data (`data-ops.tsx`, `data-field.tsx`, typed by `model.tsx`). Appearance settings are CSS variables applied before the first paint (`theme.tsx`, `look.tsx`). `npm run gen` also writes one copy-paste file per template to `src/generated/templates/<slug>.tsx.txt`.
 
-Read the full guide at [`/docs`](src/app/docs/page.tsx): Site Loader props and usage, the templates and their data model, adding or customising an industry, the theme tokens and adding a theme, and how to copy a template.
+Read the full guide at [`/docs`](src/app/docs/page.tsx): Site Loader props and usage, the templates, the Focus layout and their data model, adding or customising an industry, the theme tokens and adding a theme, and how to copy a template.
 
 ## How the animations are built
 

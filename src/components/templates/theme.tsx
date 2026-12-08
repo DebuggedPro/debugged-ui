@@ -1,12 +1,13 @@
 /* Appearance tokens for the dashboard templates: modes, colour presets and the pre-paint script.
    Plain module (no "use client") so server pages can inline TPL_LOOK_SCRIPT. To add a theme, add a row to TPL_THEMES. */
 export type TplMode = "Light" | "Dark" | "System";
-export interface TplLook { mode: TplMode; theme: string; accent: string; density: "Comfortable" | "Compact"; radius: "Round" | "Soft" | "Sharp" }
+export type TplLayout = "Auto" | "Xyroo" | "Focus";
+export interface TplLook { layout: TplLayout; mode: TplMode; theme: string; accent: string; density: "Comfortable" | "Compact"; radius: "Round" | "Soft" | "Sharp" }
 export const TPL_LOOK_KEY = "dui:tpl-look";
-export const TPL_DEFAULT_LOOK: TplLook = { mode: "Light", theme: "Nittu", accent: "", density: "Comfortable", radius: "Round" };
+export const TPL_DEFAULT_LOOK: TplLook = { layout: "Auto", mode: "Light", theme: "Xyroo", accent: "", density: "Comfortable", radius: "Round" };
 /** name, card accent, page base */
 export const TPL_THEMES: [string, string, string][] = [
-  ["Nittu", "#F4D35E", "#F3ECE2"],
+  ["Xyroo", "#F4D35E", "#F3ECE2"],
   ["Sage", "#B5D8A6", "#E9EFE4"],
   ["Sky", "#A9CDF5", "#E7EDF5"],
   ["Blush", "#F5B9C4", "#F6EAEA"],

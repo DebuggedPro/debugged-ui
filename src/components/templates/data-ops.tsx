@@ -3,7 +3,7 @@ import { tChart, tChecks, tAlerts, tFeed, tKpis, tList, tNotes, tSop, tTable, tT
 /* Tech, commerce and service industries. */
 
 export const TPL_SAAS: TplIndustry = {
-  slug: "saas-it-ops", name: "SaaS / IT ops", blurb: "On-call handover, deploy checks and uptime for a cloud product.", accent: "#A9CDF5",
+  slug: "saas-it-ops", layout: "focus", name: "SaaS / IT ops", blurb: "On-call handover, deploy checks and uptime for a cloud product.", accent: "#A9CDF5",
   icon: "M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01",
   org: "Stackwise Cloud", site: "Platform team", sites: tList("Platform team, EU region, US region"), role: "Engineering manager", team: 14, now: "10:40",
   focus: "Release 4.18 goes out at 15:00",
@@ -296,7 +296,7 @@ export const TPL_HOTEL: TplIndustry = {
 };
 
 export const TPL_CRM: TplIndustry = {
-  slug: "crm-sales", name: "CRM / Sales", blurb: "Pipeline review, call blocks, follow-ups and forecast.", accent: "#9DB7FF",
+  slug: "crm-sales", layout: "focus", name: "CRM / Sales", blurb: "Pipeline review, call blocks, follow-ups and forecast.", accent: "#9DB7FF",
   icon: "M4 19V5M4 19h16M8 15l3-4 3 2 5-6",
   org: "Brightlane", site: "Inside sales", sites: tList("Inside sales, Enterprise, Partners"), role: "Sales manager", team: 11, now: "11:00",
   focus: "Close 3 deals to hit the monthly number",
@@ -353,7 +353,7 @@ export const TPL_CRM: TplIndustry = {
 };
 
 export const TPL_MARKETING: TplIndustry = {
-  slug: "marketing-agency", name: "Marketing agency", blurb: "Client deliverables, approvals, campaign pacing and reporting.", accent: "#E8A3F0",
+  slug: "marketing-agency", layout: "focus", name: "Marketing agency", blurb: "Client deliverables, approvals, campaign pacing and reporting.", accent: "#E8A3F0",
   icon: "M3 10v4h3l7 4V6L6 10H3Zm13-1a4 4 0 0 1 0 6",
   org: "Debugged Pro", site: "Studio", sites: tList("Studio, Performance team, Content team"), role: "Account director", team: 16, now: "11:20",
   focus: "Two campaign launches and a monthly report",

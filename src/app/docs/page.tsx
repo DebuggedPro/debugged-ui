@@ -18,6 +18,7 @@ export default function Docs() {
           <b>On this page</b>
           <a href="#loaders">Web Loader and Site Loader</a>
           <a href="#templates">Templates</a>
+          <a href="#focus">Focus layout</a>
           <a href="#model">SOP data model</a>
           <a href="#add">Add or customise an industry</a>
           <a href="#appearance">Appearance and themes</a>
@@ -85,21 +86,45 @@ export default function Page() {
           <section id="templates">
             <h2>Templates</h2>
             <p><Link href="/templates">Templates</Link> are complete dashboards for a manager&apos;s day, built around a daily SOP (standard operating procedure). Every industry uses the same shell, so each one is only data.</p>
-            <h3>The shell</h3>
+            <p>There are two layouts over the same data and state: <b>Xyroo</b>, the warm board described below, and <b>Focus</b>, a dark daily plan (see <a href="#focus">Focus layout</a>). Each template has a default and the Layout setting in Appearance switches any template between them.</p>
+            <h3>The shell (Xyroo layout)</h3>
             <ul>
-              <li><b>Top bar</b>: the Nittu logo and the industry, centred section links, a My shift / Team pill (DUI Segmented Control) and a round notification bell with a popover.</li>
+              <li><b>Top bar</b>: the Xyroo logo and the industry, centred section links, a My shift / Team pill (DUI Segmented Control) and a round notification bell with a popover.</li>
               <li><b>Greeting row</b>: “Hi, Kanes!” with a user menu (appearance and settings, profile, sign out), today&apos;s focus in the centre, and the team&apos;s avatars with a +N badge.</li>
               <li><b>Left column</b>: a site picker (DUI Dropdown Select), the big daily completion %, a “Today&apos;s numbers” stat card with Statistic and Trend views, and compliance checks.</li>
-              <li><b>Centre column</b>: a floating, slightly rotated stack of SOP cards for each routine (opening, shift, closing) plus a Tasks tab. Each card has a tag, When / Owner / Reminder, the owner&apos;s avatar, and Mark done or “Ask Nittu to start”. Ticking a card updates the completion %.</li>
-              <li><b>Right column</b>: Quick requests (alerts and exceptions, with play buttons and + Set task), a Voice handover card (“Say something to Nittu”) and handover notes with a DUI Action Button.</li>
+              <li><b>Centre column</b>: a floating, slightly rotated stack of SOP cards for each routine (opening, shift, closing) plus a Tasks tab. Each card has a tag, When / Owner / Reminder, the owner&apos;s avatar, and Mark done or “Ask Xyroo to start”. Ticking a card updates the completion %.</li>
+              <li><b>Right column</b>: Quick requests (alerts and exceptions, with play buttons and + Set task), a Voice handover card (“Say something to Xyroo”) and handover notes with a DUI Action Button.</li>
               <li><b>Detail row</b>: a chart (today vs. a reference, or the last 7 days), an activity feed and a data table with a filter.</li>
               <li><b>States</b>: skeletons and a spinner from Site Loader while the day loads, empty states for cleared lists, filters with no rows and sections without data, and a settings drawer.</li>
             </ul>
             <p>The layout is three columns on wide screens, two below 1180px and one below 900px, where the section links move into a menu.</p>
             <h3>Industries ({TEMPLATES.length})</h3>
             <ul className="doc-cols">
-              {TEMPLATES.map((t) => (<li key={t.slug}><Link href={`/templates/${t.slug}`}>{t.name}</Link> <span>{t.org}</span></li>))}
+              {TEMPLATES.map((t) => (<li key={t.slug}><Link href={`/templates/${t.slug}`}>{t.name}</Link> <span>{t.org}{t.layout === "focus" ? " · Focus" : ""}</span></li>))}
             </ul>
+          </section>
+
+          <section id="focus">
+            <h2>Focus layout</h2>
+            <p>Focus is a premium dark “daily plan” for the same SOP. It lives in <code>src/components/templates/focus.tsx</code> (<code>TplFocus</code>) with <code>p-tfx-*</code> styles in <code>templates.css</code>. <code>SopDashboard</code> keeps the state (steps done, tasks, checks, alerts, notes) and hands it to whichever layout is active, so ticking a step in one layout is the same data in the other.</p>
+            <p>Default Focus templates: {TEMPLATES.filter((t) => t.layout === "focus").map((t, i, a) => (<span key={t.slug}><Link href={`/templates/${t.slug}`}>{t.name}</Link>{i < a.length - 1 ? ", " : "."}</span>))} Every other template opens in Xyroo; set <b>Layout</b> to Focus in Appearance to use it anywhere.</p>
+            <h3>What is on the page, and which DUI component it uses</h3>
+            <table className="doc-table">
+              <thead><tr><th>Part</th><th>SOP data</th><th>DUI components</th></tr></thead>
+              <tbody>
+                <tr><td>Top bar</td><td>Xyroo logo in the accent colour, the industry&apos;s sections with an underlined active link, and a Kanes user pill with a menu (Appearance and layout, Notifications, Sign out)</td><td>Tooltip toolbar (glass icon buttons with shortcuts), Framer <code>layoutId</code> underline</td></tr>
+                <tr><td>Loading</td><td>About a second while today&apos;s SOP loads</td><td>Site Loader <code>Preloader</code> with the Web Loader mark and <code>useLoadProgress</code></td></tr>
+                <tr><td>Heading row</td><td>“Your daily plan / Stay on track today”, a “Keep it going!” card with the critical steps left and the next step</td><td>Web Loader canvas as the card&apos;s orb, cursor light, Popover (Share), Dialog (+ Add widget), gradient Customize button that opens Appearance</td></tr>
+                <tr><td>Daily goals</td><td>Today&apos;s date, critical steps completed as X/Y with progress dots, and arrows that step through the routines</td><td>Glass round buttons</td></tr>
+                <tr><td>Shift time</td><td>Live time since the first step of the day, pause or resume</td><td>Hold-to-Confirm (“Hold to end shift”), cursor light</td></tr>
+                <tr><td>Quality score</td><td>Checks passed and steps done as a %, plus two KPIs</td><td>Animated amber glow under a reeded-glass overlay, cursor light</td></tr>
+                <tr><td>Pace chart</td><td>The template&apos;s chart: dark bars, gold for the current and peak hour, the average as a dashed line, “Current score”</td><td>Spring-animated bars</td></tr>
+                <tr><td>Daily timeline</td><td>Every SOP step as a pill at its due time, stacked in lanes, with priority dots (Critical = High priority, Compliance or Task = Important, Routine = Low priority), overdue outline and a Now line. Tap a pill to mark it done.</td><td>Segmented Control (All, Critical, Open), toasts, an Add an event dialog with two Dropdown Selects and a Spinner</td></tr>
+                <tr><td>Bottom row</td><td>Quick requests, today&apos;s tasks and handover notes (“Say something to Xyroo”)</td><td>Action Button (Post note), loading dots while listening</td></tr>
+              </tbody>
+            </table>
+            <p>The Focus container is always dark. The accent (gold with the default Xyroo theme), density and corners still follow Appearance, and the page around it follows Light or Dark. Widgets go from three columns to one below 900px, the section links move into a menu, and the timeline scrolls sideways to the current time.</p>
+            <p>To make Focus the default for an industry, add <code>layout: &quot;focus&quot;</code> to its <code>TplIndustry</code> object.</p>
           </section>
 
           <section id="model">
@@ -108,6 +133,7 @@ export default function Page() {
             <Code>{`
 interface TplIndustry {
   slug: string; name: string; blurb: string; icon: string /* SVG path, 24×24 */; accent: string;
+  layout?: "xyroo" | "focus"; // default layout; Appearance > Layout can override it
   org: string; site: string; sites: string[]; role: string; team: number;
   now: string;   // "10:40" — steps due before this and not done show as overdue
   focus: string; // today's focus, under the title
@@ -122,7 +148,7 @@ interface TplStep { id; label; owner; due; tag: "Critical" | "Compliance" | "Rou
             <table className="doc-table">
               <thead><tr><th>Parser</th><th>Line format</th></tr></thead>
               <tbody>
-                <tr><td><code>tSop</code></td><td><code># Routine | 07:00–10:00</code> starts a routine, then <code>step | owner | due | flags</code>. Flags: <code>!</code> critical, <code>c</code> compliance, <code>t</code> task, <code>x</code> already done, <code>a</code> show “Ask Nittu to start”.</td></tr>
+                <tr><td><code>tSop</code></td><td><code># Routine | 07:00–10:00</code> starts a routine, then <code>step | owner | due | flags</code>. Flags: <code>!</code> critical, <code>c</code> compliance, <code>t</code> task, <code>x</code> already done, <code>a</code> show “Ask Xyroo to start”.</td></tr>
                 <tr><td><code>tKpis</code></td><td><code>value | label | delta | ok/warn/bad/info | 1,2,3,4,5</code> (the last field is the sparkline)</td></tr>
                 <tr><td><code>tTasks</code></td><td><code>title | owner | due | todo/doing/late/done | High/Medium/Low</code></td></tr>
                 <tr><td><code>tChecks</code></td><td><code>label | standard | pass/fail/pending | by</code></td></tr>
@@ -148,19 +174,20 @@ interface TplStep { id; label; owner; due; tag: "Critical" | "Compliance" | "Rou
 
           <section id="appearance">
             <h2>Appearance and themes</h2>
-            <p>Open a template, then the gear by the search field or <b>Appearance and settings</b> in the user menu.</p>
+            <p>Open a template, then the gear by the search field or <b>Appearance and settings</b> in the user menu (in Focus: <b>Customize</b> or <b>Appearance and layout</b>).</p>
             <table className="doc-table">
               <thead><tr><th>Setting</th><th>Values</th></tr></thead>
               <tbody>
+                <tr><td>Layout</td><td>Auto (the template&apos;s default), Xyroo, Focus</td></tr>
                 <tr><td>Theme mode</td><td>Light (default), Dark, System (follows the OS and updates live)</td></tr>
-                <tr><td>Colour theme</td><td>{TPL_THEMES.map((t) => t[0]).join(", ")}. Nittu, the warm beige look, is the default.</td></tr>
+                <tr><td>Colour theme</td><td>{TPL_THEMES.map((t) => t[0]).join(", ")}. Xyroo, the warm beige look, is the default.</td></tr>
                 <tr><td>Accent colour</td><td>Theme default or one of five accents; drives the stat card, chart bars, mic and badges</td></tr>
                 <tr><td>Density</td><td>Comfortable, Compact (smaller gaps, padding and control height)</td></tr>
                 <tr><td>Corners</td><td>Round, Soft, Sharp (cards and the DUI controls together)</td></tr>
               </tbody>
             </table>
             <h3>How it works</h3>
-            <p>The choice is saved in <code>localStorage</code> under <code>dui:tpl-look</code>. A small inline script (<code>TPL_LOOK_SCRIPT</code>, added in <code>src/app/templates/layout.tsx</code>) reads it and sets <code>data-tpl-mode</code>, <code>data-tpl-density</code>, <code>data-tpl-radius</code> and the <code>--t-accent</code> / <code>--t-base</code> variables on <code>&lt;html&gt;</code> before the first paint, so there is no flash, and it works with the static export.</p>
+            <p>The choice is saved in <code>localStorage</code> under <code>dui:tpl-look</code>. A small inline script (<code>TPL_LOOK_SCRIPT</code>, added in <code>src/app/templates/layout.tsx</code>) reads it and sets <code>data-tpl-mode</code>, <code>data-tpl-density</code>, <code>data-tpl-radius</code> and the <code>--t-accent</code> / <code>--t-base</code> variables on <code>&lt;html&gt;</code> before the first paint, so there is no flash, and it works with the static export. The layout choice is read when the page hydrates; until then the template&apos;s default renders, behind its loading state.</p>
             <p>Everything else is derived from tokens on <code>.up-stage.p-tpl</code>:</p>
             <table className="doc-table">
               <thead><tr><th>Token</th><th>Used for</th></tr></thead>

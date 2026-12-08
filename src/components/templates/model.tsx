@@ -18,6 +18,8 @@ export interface TplTable { title: string; cols: string[]; rows: TplRow[] }
 export interface TplChart { title: string; unit: string; labels: string[]; today: number[]; ref: number[]; refLabel: string; week: number[] }
 export interface TplIndustry {
   slug: string; name: string; blurb: string; icon: string; accent: string;
+  /** Default layout: the Xyroo board, or the dark Focus daily plan. The Appearance setting can override it. */
+  layout?: "xyroo" | "focus";
   org: string; site: string; sites: string[]; role: string; team: number; now: string; focus: string;
   nav: string[]; kpis: TplKpi[]; routines: TplRoutine[]; tasks: TplTask[]; checks: TplCheck[];
   alerts: TplAlert[]; notes: TplNote[]; feed: TplFeed[]; table: TplTable; chart: TplChart;
@@ -30,7 +32,7 @@ export const tNums = (s: string) => s.split(",").map((x) => Number(x.trim()));
 export const tList = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 /** "# Opening | 06:30–08:00" starts a routine; each line below is "step | owner | due | flags".
- *  Flags: ! critical, c compliance, t task, x already done, a "Ask Nittu to start". */
+ *  Flags: ! critical, c compliance, t task, x already done, a "Ask Xyroo to start". */
 export function tSop(s: string): TplRoutine[] {
   const out: TplRoutine[] = [];
   tplCells(s).forEach(([a, b = "", c = "", d = ""], i) => {

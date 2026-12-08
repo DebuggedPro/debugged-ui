@@ -6,16 +6,17 @@ import { Dots, Skel, Spinner } from "../demos/page-media";
 import { useTplLook } from "./look";
 import { TPL_ACCENTS, TPL_THEMES, type TplLook } from "./theme";
 import type { TplAlert, TplCheckResult, TplIndustry, TplNote, TplStep, TplTask, TplTaskStatus } from "./model";
+import { TplFocus } from "./focus";
 import "../demos/page.css";
 import "./templates.css";
 
 /* ================= Daily SOP dashboard: one shell, every industry is config + mock data =================
    Layout: top bar, greeting row, then three columns (day score and KPIs | today's SOP cards | quick
-   requests and the Nittu assistant), then the detail row (chart, table, activity). */
+   requests and the Xyroo assistant), then the detail row (chart, table, activity). */
 
-const TPL_BRAND = "Nittu";
-const TPL_USER = "Kanes";
-const TPL_IC: Record<string, string> = {
+export const TPL_BRAND = "Xyroo";
+export const TPL_USER = "Kanes";
+export const TPL_IC: Record<string, string> = {
   bell: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 4a2 2 0 0 0 4 0",
   play: "M8 5.5v13l10-6.5-10-6.5Z",
   plus: "M12 5v14M5 12h14",
@@ -30,12 +31,12 @@ const TPL_IC: Record<string, string> = {
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
   arrow: "M7 17 17 7M9 7h8v8",
 };
-function TplIcon({ n, size = 18 }: { n: string; size?: number }) {
+export function TplIcon({ n, size = 18 }: { n: string; size?: number }) {
   return (<svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true"><path d={TPL_IC[n] ?? n} /></svg>);
 }
 const tplInitials = (s: string) => s.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 const TPL_AV_TONES = ["#F7D9A8", "#C9E4F6", "#D9D2F7", "#CDEBD3", "#F7C9CF", "#F3E3B5"];
-function TplAvatar({ name, size = 30 }: { name: string; size?: number }) {
+export function TplAvatar({ name, size = 30 }: { name: string; size?: number }) {
   const h = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
   return <span className="p-tpl-av" title={name} style={{ width: size, height: size, background: TPL_AV_TONES[h % TPL_AV_TONES.length], fontSize: size * 0.36 }}>{tplInitials(name)}</span>;
 }
@@ -44,7 +45,7 @@ function TplSpark({ values }: { values: number[] }) {
   const d = values.map((v, i) => `${i ? "L" : "M"}${(i / (values.length - 1)) * 100},${28 - ((v - min) / span) * 24}`).join(" ");
   return (<svg className="p-tpl-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d={d} /></svg>);
 }
-const tplClock = (due: string) => due.replace(/[^0-9:]/g, "").padStart(5, "0");
+export const tplClock = (due: string) => due.replace(/[^0-9:]/g, "").padStart(5, "0");
 
 /* ---------- Top bar: logo, centred nav, My shift / Team pill, notification bell ---------- */
 function TplTopBar({ t, view, setView, alerts, onAck, onMenu }: { t: TplIndustry; view: number; setView: (i: number) => void; alerts: TplAlert[]; onAck: (id: string | "all") => void; onMenu: () => void }) {
@@ -229,7 +230,7 @@ function TplCenter({ t, done, toggle, tasks, setTaskStatus, q }: { t: TplIndustr
   );
 }
 
-/* ---------- Right column: quick requests and alerts, the Nittu voice assistant and handover ---------- */
+/* ---------- Right column: quick requests and alerts, the Xyroo voice assistant and handover ---------- */
 function TplRight({ t, alerts, onAck, notes, addNote }: { t: TplIndustry; alerts: TplAlert[]; onAck: (id: string) => void; notes: TplNote[]; addNote: (text: string) => void }) {
   const [listening, setListening] = useState(false);
   const [draft, setDraft] = useState("");
@@ -340,6 +341,7 @@ function TplFeedCard({ t }: { t: TplIndustry }) {
 
 /* ---------- Settings drawer: Appearance (mode, theme, accent, density, corners) and shift preferences ---------- */
 function TplSettings({ t, look, setLook, onClose }: { t: TplIndustry; look: TplLook; setLook: (p: Partial<TplLook>) => void; onClose: () => void }) {
+  const layouts = ["Auto", "Xyroo", "Focus"] as const;
   const modes = ["Light", "Dark", "System"] as const, dens = ["Comfortable", "Compact"] as const, rads = ["Round", "Soft", "Sharp"] as const;
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
   return (
@@ -349,6 +351,7 @@ function TplSettings({ t, look, setLook, onClose }: { t: TplIndustry; look: TplL
         <header><h3>Settings</h3><button type="button" className="p-tpl-iconbtn" aria-label="Close settings" onClick={onClose}><TplIcon n="close" /></button></header>
         <section>
           <h4>Appearance</h4>
+          <div className="p-tpl-field"><span>Layout</span><Seg v="filled" choices={[...layouts]} initial={layouts.indexOf(look.layout)} onPick={(i) => setLook({ layout: layouts[i] })} /><small>Auto uses this template&apos;s default ({t.layout === "focus" ? "Focus" : "Xyroo"}).</small></div>
           <div className="p-tpl-field"><span>Theme mode</span><Seg v="filled" choices={[...modes]} initial={modes.indexOf(look.mode)} onPick={(i) => setLook({ mode: modes[i] })} /></div>
           <div className="p-tpl-field"><span>Colour theme</span>
             <div className="p-tpl-themes" role="radiogroup" aria-label="Colour theme">
@@ -414,6 +417,17 @@ export function SopDashboard({ t }: { t: TplIndustry }) {
   const pct = Math.round((done.size / Math.max(1, steps.length)) * 100);
   const critLeft = steps.filter((s) => s.tag === "Critical" && !done.has(s.id)).length;
   const team = [...new Set([...steps.map((s) => s.owner), ...t.tasks.map((k) => k.owner)])];
+  const addNote = (text: string) => setNotes((n) => [{ from: TPL_USER, shift: t.role, time: t.now, text }, ...n]);
+  const settingsEl = <AnimatePresence>{settings && <TplSettings t={t} look={look} setLook={setLook} onClose={() => setSettings(false)} />}</AnimatePresence>;
+  if (look.layout === "Focus" || (look.layout === "Auto" && t.layout === "focus")) {
+    return (
+      <>
+        <TplFocus t={t} steps={steps} done={done} toggle={toggle} tasks={tasks} setTaskStatus={(id, st) => setTasks((x) => x.map((k) => (k.id === id ? { ...k, status: st } : k)))}
+          results={results} alerts={alerts} onAck={ack} notes={notes} addNote={addNote} pct={pct} critLeft={critLeft} team={team} onSettings={() => setSettings(true)} />
+        {settingsEl}
+      </>
+    );
+  }
   return (
     <div className="p-tpl-page">
       <div className="p-tpl-shell">
@@ -443,7 +457,7 @@ export function SopDashboard({ t }: { t: TplIndustry }) {
             <div className="p-tpl-cols">
               <TplLeft t={t} pct={pct} doneN={done.size} total={steps.length} critLeft={critLeft} results={results} setResult={(id, r) => setResults((s) => ({ ...s, [id]: r }))} />
               <TplCenter t={t} done={done} toggle={toggle} tasks={tasks} setTaskStatus={(id, s) => setTasks((x) => x.map((k) => (k.id === id ? { ...k, status: s } : k)))} q={q} />
-              <TplRight t={t} alerts={alerts} onAck={ack} notes={notes} addNote={(text) => setNotes((n) => [{ from: TPL_USER, shift: t.role, time: t.now, text }, ...n])} />
+              <TplRight t={t} alerts={alerts} onAck={ack} notes={notes} addNote={addNote} />
             </div>
             <div className="p-tpl-detail">
               <TplChartCard t={t} />
@@ -453,7 +467,7 @@ export function SopDashboard({ t }: { t: TplIndustry }) {
           </>
         )}
       </div>
-      <AnimatePresence>{settings && <TplSettings t={t} look={look} setLook={setLook} onClose={() => setSettings(false)} />}</AnimatePresence>
+      {settingsEl}
     </div>
   );
 }

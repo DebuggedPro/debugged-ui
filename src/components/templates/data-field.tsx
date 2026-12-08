@@ -3,7 +3,7 @@ import { tChart, tChecks, tAlerts, tFeed, tKpis, tList, tNotes, tSop, tTable, tT
 /* Care, industrial, field and local-business industries. */
 
 export const TPL_CLINIC: TplIndustry = {
-  slug: "healthcare-clinic", name: "Healthcare clinic", blurb: "Patient flow, room readiness, infection control and triage.", accent: "#A9CDF5",
+  slug: "healthcare-clinic", layout: "focus", name: "Healthcare clinic", blurb: "Patient flow, room readiness, infection control and triage.", accent: "#A9CDF5",
   icon: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
   org: "CareFirst Clinic", site: "Indiranagar", sites: tList("Indiranagar, Whitefield, Tele-consults"), role: "Clinic manager", team: 19, now: "11:10",
   focus: "Flu vaccination drive, 60 slots",
@@ -119,7 +119,7 @@ export const TPL_PHARMACY: TplIndustry = {
 };
 
 export const TPL_MANUFACTURING: TplIndustry = {
-  slug: "manufacturing", name: "Manufacturing", blurb: "Shift start, OEE, quality holds, safety and maintenance.", accent: "#FFB38A",
+  slug: "manufacturing", layout: "focus", name: "Manufacturing", blurb: "Shift start, OEE, quality holds, safety and maintenance.", accent: "#FFB38A",
   icon: "M3 20V10l5 3V10l5 3V6h4l1 14H3Z",
   org: "Precision Forge", site: "Chakan plant", sites: tList("Chakan plant, Line 1, Line 2, Paint shop"), role: "Plant manager", team: 120, now: "10:20",
   focus: "Ship 4,000 brake discs to Tata by 18:00",
@@ -178,7 +178,7 @@ export const TPL_MANUFACTURING: TplIndustry = {
 };
 
 export const TPL_LOGISTICS: TplIndustry = {
-  slug: "logistics-fleet", name: "Logistics / Fleet", blurb: "Vehicle checks, dispatch, route delays and proof of delivery.", accent: "#9DB7FF",
+  slug: "logistics-fleet", layout: "focus", name: "Logistics / Fleet", blurb: "Vehicle checks, dispatch, route delays and proof of delivery.", accent: "#9DB7FF",
   icon: "M3 6h11v10H3zM14 10h4l3 3v3h-7M7 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
   org: "SwiftRoute", site: "Bhiwandi hub", sites: tList("Bhiwandi hub, Pune hub, Nashik depot"), role: "Fleet manager", team: 64, now: "10:00",
   focus: "312 drops across 28 routes",
@@ -352,7 +352,7 @@ export const TPL_CONSTRUCTION: TplIndustry = {
 };
 
 export const TPL_SCHOOL: TplIndustry = {
-  slug: "school-education", name: "School / Education", blurb: "Gate duty, attendance, timetable cover and safeguarding.", accent: "#B5D8A6",
+  slug: "school-education", layout: "focus", name: "School / Education", blurb: "Gate duty, attendance, timetable cover and safeguarding.", accent: "#B5D8A6",
   icon: "M2 9l10-5 10 5-10 5L2 9Zm4 2v5c3 2 9 2 12 0v-5",
   org: "Greenfield Public School", site: "Senior wing", sites: tList("Senior wing, Junior wing, Transport"), role: "Vice principal", team: 74, now: "10:15",
   focus: "Class 10 pre-board exams, period 3 and 4",

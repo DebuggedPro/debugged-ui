@@ -13,7 +13,7 @@ function TplPreview({ t }: { t: TplIndustry }) {
   const pct = Math.round((steps.filter((s) => s.done).length / Math.max(1, steps.length)) * 100);
   return (
     <div className="tpv" aria-hidden="true">
-      <div className="tpv__top"><i style={{ background: t.accent }} /><b>Nittu</b><span /><span /><span /><em /></div>
+      <div className="tpv__top"><i style={{ background: t.accent }} /><b>Xyroo</b><span /><span /><span /><em /></div>
       <div className="tpv__greet"><i /><b>Hi, Kanes!</b><small>Today&apos;s SOP</small></div>
       <div className="tpv__cols">
         <div className="tpv__left">
@@ -51,7 +51,7 @@ export default function TemplatesIndex() {
           <motion.article key={t.slug} className="tpl-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 26, delay: Math.min(i, 12) * 0.03 }}>
             <Link href={`/templates/${t.slug}`} className="tpl-card__link" aria-label={`${t.name}: open template`}>
               <div className="tpl-card__prev"><TplPreview t={t} /></div>
-              <div className="tpl-card__body"><h3>{t.name}</h3><p>{t.blurb}</p></div>
+              <div className="tpl-card__body"><h3>{t.name}{t.layout === "focus" && <span className="tpl-card__badge">Focus</span>}</h3><p>{t.blurb}</p></div>
             </Link>
           </motion.article>
         ))}

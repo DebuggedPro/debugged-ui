@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import SiteLinks from "./SiteLinks";
 import { useWaitlist } from "./Waitlist";
+import { SearchButton } from "./site/SiteProvider";
 
 /** Home navigation: link left, logo centred, pill right. Turns into a frosted bar once the hero hands over. */
 export default function HomeNav() {
@@ -17,7 +18,7 @@ export default function HomeNav() {
     <header className={`upn ${solid ? "upn--solid" : ""}`}>
       <div className="upn-side"><SiteLinks /></div>
       <Logo />
-      <nav><SiteLinks mode="menu" /><button className="pill" onClick={open}><span className="lg">Get early access</span><span className="sm">Early access</span></button></nav>
+      <nav><SearchButton compact /><SiteLinks mode="menu" /><button className="pill" onClick={open}><span className="lg">Get early access</span><span className="sm">Early access</span></button></nav>
     </header>
   );
 }

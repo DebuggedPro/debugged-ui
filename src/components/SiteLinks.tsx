@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 const LINKS = [
-  { href: "/#components", label: "Components", match: (p: string) => p.startsWith("/component") },
+  { href: "/components", label: "Components", match: (p: string) => p.startsWith("/component") },
   { href: "/templates", label: "Templates", match: (p: string) => p.startsWith("/templates") },
   { href: "/docs", label: "Docs", match: (p: string) => p.startsWith("/docs") },
 ];

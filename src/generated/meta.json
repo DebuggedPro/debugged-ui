@@ -1,0 +1,284 @@
+{
+ "action-button": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 226,
+  "bytes": 14068,
+  "media": false
+ },
+ "segmented-control": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 213,
+  "bytes": 13850,
+  "media": false
+ },
+ "smart-field": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 165,
+  "bytes": 11787,
+  "media": false
+ },
+ "password-field": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 172,
+  "bytes": 12176,
+  "media": false
+ },
+ "tabs": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 203,
+  "bytes": 12722,
+  "media": false
+ },
+ "carousel": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 195,
+  "bytes": 13759,
+  "media": false
+ },
+ "switch": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 178,
+  "bytes": 11634,
+  "media": false
+ },
+ "accordion": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 221,
+  "bytes": 14189,
+  "media": false
+ },
+ "range-slider": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 174,
+  "bytes": 12001,
+  "media": false
+ },
+ "hold-to-confirm": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 166,
+  "bytes": 11089,
+  "media": false
+ },
+ "quantity-stepper": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 201,
+  "bytes": 13442,
+  "media": false
+ },
+ "merging-chips": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 226,
+  "bytes": 14535,
+  "media": false
+ },
+ "dialog": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 198,
+  "bytes": 13836,
+  "media": false
+ },
+ "toast": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 194,
+  "bytes": 13571,
+  "media": false
+ },
+ "popover": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 182,
+  "bytes": 12584,
+  "media": false
+ },
+ "web-loader": {
+  "deps": [],
+  "lines": 150,
+  "bytes": 10331,
+  "media": false
+ },
+ "site-loader": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 355,
+  "bytes": 24928,
+  "media": false
+ },
+ "magnetic-smear": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 177,
+  "bytes": 12835,
+  "media": true
+ },
+ "fire-cursor": {
+  "deps": [],
+  "lines": 196,
+  "bytes": 13131,
+  "media": false
+ },
+ "glass-tab-bar": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 175,
+  "bytes": 12526,
+  "media": false
+ },
+ "wave-preloader": {
+  "deps": [],
+  "lines": 235,
+  "bytes": 15728,
+  "media": false
+ },
+ "select": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 231,
+  "bytes": 16201,
+  "media": false
+ },
+ "otp": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 219,
+  "bytes": 14164,
+  "media": false
+ },
+ "checkbox-radio": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 228,
+  "bytes": 15599,
+  "media": false
+ },
+ "command-menu": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 232,
+  "bytes": 16416,
+  "media": false
+ },
+ "tooltip": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 203,
+  "bytes": 13480,
+  "media": false
+ },
+ "liquid-gallery": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 203,
+  "bytes": 15566,
+  "media": true
+ },
+ "sign-in": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 375,
+  "bytes": 26695,
+  "media": false
+ },
+ "contact-form": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 396,
+  "bytes": 28409,
+  "media": false
+ },
+ "team-invite": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 395,
+  "bytes": 28277,
+  "media": false
+ },
+ "buy-box": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 298,
+  "bytes": 20338,
+  "media": false
+ },
+ "checkout": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 340,
+  "bytes": 23037,
+  "media": false
+ },
+ "verify-code": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 325,
+  "bytes": 21310,
+  "media": false
+ },
+ "list-filters": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 324,
+  "bytes": 21347,
+  "media": false
+ },
+ "plan-picker": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 330,
+  "bytes": 21455,
+  "media": false
+ },
+ "account-settings": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 337,
+  "bytes": 23169,
+  "media": false
+ }
+}

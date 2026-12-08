@@ -1,0 +1,201 @@
+"use client";
+/**
+ * LiquidGalleryPage — copied from DUI.
+ * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
+ * The styles are inside the file, so there is nothing else to import.
+ * The pictures load from /media and /glass: put your own images there or change the paths.
+ */
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
+const VARIANTS = ["filled", "bordered"];
+const OptsCtx = createContext({});
+/** When set, Pair shows only this look (used by the copied code). */
+const VariantCtx = createContext(null);
+function useOpt(name, fallback) {
+    const o = useContext(OptsCtx);
+    const v = o[name];
+    if (v === undefined || v === "")
+        return fallback;
+    return (typeof fallback === "number" ? Number(v) : v);
+}
+/** "On"/"Off" switches from the sidebar. */
+function useFlag(name, fallback = true) {
+    const v = useContext(OptsCtx)[name];
+    return v === undefined ? fallback : v === "On";
+}
+/** Shape and colour settings become CSS variables on the stage. */
+function optsToVars(o) {
+    const s = {};
+    if (o["Ends"] === "Rounded")
+        s["--ui-r"] = (typeof o["Corners"] === "number" && o["Corners"] < 28 ? o["Corners"] : 12) + "px";
+    else if (typeof o["Corners"] === "number" && o["Corners"] < 28)
+        s["--ui-r"] = o["Corners"] + "px";
+    if (typeof o["Height"] === "number" && o["Height"] !== 44)
+        s["--ui-h-md"] = Math.max(24, o["Height"]) + "px";
+    if (typeof o["Outline"] === "number" && o["Outline"] !== 1)
+        s["--ui-border"] = Math.min(6, o["Outline"]) + "px";
+    if (typeof o["Animation speed"] === "number")
+        s["--ui-speed"] = String(o["Animation speed"]);
+    if (o["Size"] === "S")
+        s["--ui-scale"] = "0.86";
+    else if (o["Size"] === "L")
+        s["--ui-scale"] = "1.16";
+    if (o["Colour"]) {
+        s["--ui-accent"] = String(o["Colour"]);
+        s["--ui-on"] = o["Colour"] === "#F5B800" ? "#1D1D1F" : "#FFFFFF";
+    }
+    if (o["Font"] && o["Font"] !== "Manrope" && o["Font"] !== "Your site's font")
+        s["--ui-font"] = `"${o["Font"]}", var(--font-sans)`;
+    return s;
+}
+/** Animation speed from the sidebar: 2 means twice as fast. Springs get stiffer, durations shorter. */
+function useSpeed() {
+    const v = Number(useContext(OptsCtx)["Animation speed"] ?? 1);
+    return v > 0 ? v : 1;
+}
+/* ================= Liquid Gallery: the next picture washes in behind a curved glass edge ================= */
+function LiquidGalleryPage() {
+    const shape = useOpt("Shape", "Square"), radius = useOpt("Rounded corners", 28), edge = useOpt("Thickness of the glass edge", 1), split = useOpt("Colour split when moving fast", 1);
+    const bounce = useOpt("Bounce when it settles", 0.35), every = useOpt("Plays by itself every", 0), dropOn = useFlag("Glass drop under the pointer", true), dropSize = useOpt("Size of the drop", 150);
+    const pics = [1, 2, 3].map((n, k) => ({ src: useOpt(`Picture ${n}`, ["/media/highland.jpg", "/media/alpine.jpg", "/media/bali.jpg"][k]), title: useOpt(`Title ${n}`, ["Highland Escape", "Alpine Morning", "Island Calm"][k]) })); // eslint-disable-line react-hooks/rules-of-hooks
+    const places = ["Scottish Highlands, Scotland", "Dolomites, Italy", "Ubud, Bali"];
+    const k = useSpeed();
+    const [i, setI] = useState(0);
+    const [next, setNext] = useState(null);
+    const prog = useMotionValue(0);
+    const box = useRef(null);
+    const [dim, setDim] = useState({ w: 520, h: 520 });
+    const [drop, setDrop] = useState(null);
+    const dragX = useRef(null);
+    const W = shape === "Wide" ? 640 : shape === "Portrait" ? 420 : 520, H = shape === "Wide" ? 400 : 520;
+    useEffect(() => { const m = () => box.current && setDim({ w: box.current.offsetWidth, h: box.current.offsetHeight }); m(); const ro = new ResizeObserver(m); if (box.current)
+        ro.observe(box.current); return () => ro.disconnect(); }, []);
+    const go = (to, dir) => {
+        if (next)
+            return;
+        const t = (to + 3) % 3;
+        setNext({ to: t, dir });
+        prog.set(0);
+        animate(prog, 1, { type: "spring", stiffness: 70 * k * k, damping: (18 - bounce * 12) * k, mass: 1, restDelta: 0.002, onComplete: () => { setI(t); setNext(null); prog.set(0); } });
+    };
+    useEffect(() => { if (!every)
+        return; const t = setInterval(() => go(i + 1, 1), every * 1000); return () => clearInterval(t); });
+    // the moving edge is a curve; the new picture shows on one side of it
+    const path = useTransform(prog, (p) => {
+        const { w, h } = dim;
+        const dir = next?.dir ?? 1;
+        const pp = Math.min(1.08, p);
+        const base = dir === 1 ? w * (1.1 - pp * 1.3) : w * (-0.1 + pp * 1.3);
+        const bulge = Math.sin(Math.min(1, pp) * Math.PI) * w * 0.22 * dir;
+        const c = base - bulge;
+        return dir === 1 ? `M${w + 2},-2 L${base},-2 Q${c},${h / 2} ${base},${h + 2} L${w + 2},${h + 2} Z` : `M-2,-2 L${base},-2 Q${c},${h / 2} ${base},${h + 2} L-2,${h + 2} Z`;
+    });
+    const rimPath = useTransform(path, (d) => d.split(" L")[1] ? "M" + d.split(" L")[1].split(" L")[0] : "");
+    const fid = "lgx" + useId().replace(/[^a-zA-Z0-9]/g, "");
+    const pic = pics[i], np = next ? pics[next.to] : null;
+    return (<div className="p-lg" ref={box} style={{ width: W, height: H, borderRadius: radius }} onPointerMove={(e) => { const r = box.current.getBoundingClientRect(); if (dropOn)
+        setDrop({ x: e.clientX - r.left, y: e.clientY - r.top }); if (dragX.current !== null && Math.abs(e.clientX - dragX.current) > 50) {
+        go(i + (e.clientX < dragX.current ? 1 : -1), e.clientX < dragX.current ? 1 : -1);
+        dragX.current = null;
+    } }} onPointerLeave={() => { setDrop(null); dragX.current = null; }} onPointerDown={(e) => { dragX.current = e.clientX; }} onPointerUp={() => { dragX.current = null; }}>
+      <img className="p-lg__img" src={pic.src} alt={pic.title} draggable={false}/>
+      {np && (<svg className="p-lg__wash" viewBox={`0 0 ${dim.w} ${dim.h}`} aria-hidden="true">
+          <defs><clipPath id={fid}><motion.path d={path}/></clipPath>
+            <filter id={fid + "f"} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation={1.2 * edge}/></filter></defs>
+          <image href={np.src} width={dim.w} height={dim.h} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${fid})`}/>
+          {split > 0 && <motion.path d={rimPath} fill="none" stroke="rgba(255,60,60,.55)" strokeWidth={3 * edge} transform={`translate(${-3 * split} 0)`} filter={`url(#${fid}f)`}/>}
+          {split > 0 && <motion.path d={rimPath} fill="none" stroke="rgba(60,140,255,.55)" strokeWidth={3 * edge} transform={`translate(${3 * split} 0)`} filter={`url(#${fid}f)`}/>}
+          <motion.path d={rimPath} fill="none" stroke="rgba(255,255,255,.95)" strokeWidth={5 * edge} filter={`url(#${fid}f)`}/>
+          <motion.path d={rimPath} fill="none" stroke="rgba(255,255,255,.35)" strokeWidth={22 * edge} style={{ filter: "blur(6px)" }}/>
+        </svg>)}
+      <AnimatePresence>
+        {drop && (<motion.span className="p-lg__drop" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1, left: drop.x, top: drop.y }} exit={{ opacity: 0, scale: 0.6 }} transition={{ type: "spring", stiffness: 320, damping: 26 }} style={{ width: dropSize, height: dropSize, marginLeft: -dropSize / 2, marginTop: -dropSize / 2 }} aria-hidden="true"/>)}
+      </AnimatePresence>
+      <div className="p-lg__cap">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span key={(np ?? pic).title} className="p-lg__t" initial={{ opacity: 0, y: 8, filter: "blur(4px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -4, filter: "blur(4px)" }} transition={{ duration: 0.28 }}>
+            <b>{(np ?? pic).title}</b><span>{places[next ? next.to : i]}</span>
+          </motion.span>
+        </AnimatePresence>
+        <span className="p-lg__dots">{pics.map((p, n) => (<button key={n} type="button" aria-label={`Show ${p.title}`} aria-current={(next ? next.to : i) === n} onClick={() => n !== i && go(n, n > i ? 1 : -1)}><motion.i animate={{ width: (next ? next.to : i) === n ? 16 : 5, opacity: (next ? next.to : i) === n ? 1 : 0.55 }}/></button>))}</span>
+      </div>
+      <button type="button" className="p-lg__nav l" aria-label="Previous picture" onClick={() => go(i - 1, -1)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+      <button type="button" className="p-lg__nav r" aria-label="Next picture" onClick={() => go(i + 1, 1)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+    </div>);
+}
+const split = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
+.up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage .d-pair { display: flex; gap: 56px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.up-stage .d-pair--stack { flex-direction: column; gap: 40px; }
+.up-stage .d-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.up-stage .d-tag { font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .d-col { transition: opacity .3s; }
+.up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
+  --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;
+  --e1: cubic-bezier(.2, .7, .2, 1); --bounce: cubic-bezier(.3, 1.35, .5, 1); --t: calc(.22s / var(--ui-speed, 1));
+  --r: var(--ui-r, 999px); --h: var(--ui-h-md, 44px); --bw: var(--ui-border, 1px);
+  color: var(--ink); font-family: var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .d-pair { gap: 64px 48px; align-items: flex-start; zoom: var(--ui-scale, 1); }
+.up-stage .d-pair--one { gap: 0; }
+.up-stage .d-col { gap: 16px; }
+.up-stage .d-tag { font: 500 12px/1 var(--font-sans); color: var(--ink2); letter-spacing: 0; }
+.up-stage .p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.up-stage .p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-stage button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.up-stage input { font: inherit; color: inherit; }
+.up-stage svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-stage .p-lit { position: relative; isolation: isolate; }
+.up-stage .p-lit::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: var(--hov, 0); transition: opacity .3s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * .55)), transparent 70%); mix-blend-mode: soft-light; }
+.up-stage .filled.p-lit::after { background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * 1.4)), transparent 70%); mix-blend-mode: overlay; }
+.up-stage .p-spin { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: p-spin .7s linear infinite; }
+@keyframes p-spin { to { rotate: 360deg; } }
+@media (max-width: 1100px) {
+  .up-stage .p-lg { max-width: 100%; }
+}
+@media (max-width: 809px) {
+  .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
+  .up-stage { grid-template-columns: minmax(0, 1fr); }
+  .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
+}
+.up-stage .p-lg { position: relative; max-width: 100%; overflow: hidden; background: #111; color: #fff; user-select: none; touch-action: pan-y;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 14px 30px -10px rgb(0 0 0 / .22), 0 40px 80px -30px rgb(0 0 0 / .5); }
+.up-stage .p-lg__img, .up-stage .p-lg__wash { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.up-stage .p-lg__wash { z-index: 1; }
+.up-stage .p-lg__drop { position: absolute; z-index: 2; border-radius: 50%; pointer-events: none; backdrop-filter: blur(.6px) saturate(1.1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22), inset 3px 4px 8px -4px rgb(255 255 255 / .3), inset -3px -4px 8px -4px rgb(0 0 0 / .18); }
+.up-stage .p-lg__cap { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 64px 24px 22px; background: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / .5)); pointer-events: none; }
+.up-stage .p-lg__t { display: flex; flex-direction: column; gap: 4px; }
+.up-stage .p-lg__t b { font: 700 26px/1.1 var(--font-sans); letter-spacing: -.03em; }
+.up-stage .p-lg__t span { font: 500 13.5px/1.3 var(--font-sans); opacity: .9; }
+.up-stage .p-lg__dots { display: flex; gap: 2px; pointer-events: auto; }
+.up-stage .p-lg__dots button { display: grid; place-items: center; height: 20px; padding: 0 3px; }
+.up-stage .p-lg__dots i { display: block; height: 5px; border-radius: 5px; background: #fff; }
+.up-stage .p-lg__nav { position: absolute; z-index: 4; top: 50%; margin-top: -22px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: rgb(255 255 255 / .18); backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28), 0 6px 16px -6px rgb(0 0 0 / .4); opacity: 0; transition: opacity .25s ease, transform .4s var(--e1), background-color .2s ease; }
+.up-stage .p-lg__nav.l { left: 8px; transform: translateX(-6px); } .up-stage .p-lg__nav.r { right: 8px; transform: translateX(6px); }
+.up-stage .p-lg__nav:focus-visible { opacity: 1; transform: none; }
+.up-stage .p-lg__nav:hover { background: rgb(255 255 255 / .28); }
+.up-stage .p-lg__nav svg { width: 16px; height: 16px; stroke-width: 2; }
+
+@media (max-width: 809px) {
+  .up-stage .p-lg { width: 100% !important; height: auto !important; aspect-ratio: 1; }
+}`;
+/** Drop-in component. The "Copy as" look and the settings you chose on the page are baked in below;
+ *  pass `variant` ("filled" or "bordered") or `opts` (setting name -> value) to override them. */
+export default function LiquidGalleryPageComponent({ variant = VARIANT, opts } = {}) {
+    const o = { ...OPTS, ...opts };
+    return (<div className="up-stage" style={optsToVars(o)}>
+      <style>{STYLES}</style>
+      <OptsCtx.Provider value={o}>
+        <VariantCtx.Provider value={variant}>
+          <LiquidGalleryPage />
+        </VariantCtx.Provider>
+      </OptsCtx.Provider>
+    </div>);
+}
+const VARIANT = /*@VARIANT*/ null;
+const OPTS = /*@OPTS*/ {};

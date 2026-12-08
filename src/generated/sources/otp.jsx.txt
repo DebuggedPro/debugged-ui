@@ -1,0 +1,231 @@
+"use client";
+/**
+ * OtpPage — copied from DUI.
+ * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
+ * The styles are inside the file, so there is nothing else to import.
+ */
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
+const VARIANTS = ["filled", "bordered"];
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const OptsCtx = createContext({});
+/** When set, Pair shows only this look (used by the copied code). */
+const VariantCtx = createContext(null);
+function useOpt(name, fallback) {
+    const o = useContext(OptsCtx);
+    const v = o[name];
+    if (v === undefined || v === "")
+        return fallback;
+    return (typeof fallback === "number" ? Number(v) : v);
+}
+/** "On"/"Off" switches from the sidebar. */
+function useFlag(name, fallback = true) {
+    const v = useContext(OptsCtx)[name];
+    return v === undefined ? fallback : v === "On";
+}
+/** Shape and colour settings become CSS variables on the stage. */
+function optsToVars(o) {
+    const s = {};
+    if (o["Ends"] === "Rounded")
+        s["--ui-r"] = (typeof o["Corners"] === "number" && o["Corners"] < 28 ? o["Corners"] : 12) + "px";
+    else if (typeof o["Corners"] === "number" && o["Corners"] < 28)
+        s["--ui-r"] = o["Corners"] + "px";
+    if (typeof o["Height"] === "number" && o["Height"] !== 44)
+        s["--ui-h-md"] = Math.max(24, o["Height"]) + "px";
+    if (typeof o["Outline"] === "number" && o["Outline"] !== 1)
+        s["--ui-border"] = Math.min(6, o["Outline"]) + "px";
+    if (typeof o["Animation speed"] === "number")
+        s["--ui-speed"] = String(o["Animation speed"]);
+    if (o["Size"] === "S")
+        s["--ui-scale"] = "0.86";
+    else if (o["Size"] === "L")
+        s["--ui-scale"] = "1.16";
+    if (o["Colour"]) {
+        s["--ui-accent"] = String(o["Colour"]);
+        s["--ui-on"] = o["Colour"] === "#F5B800" ? "#1D1D1F" : "#FFFFFF";
+    }
+    if (o["Font"] && o["Font"] !== "Manrope" && o["Font"] !== "Your site's font")
+        s["--ui-font"] = `"${o["Font"]}", var(--font-sans)`;
+    return s;
+}
+/** Animation speed from the sidebar: 2 means twice as fast. Springs get stiffer, durations shorter. */
+function useSpeed() {
+    const v = Number(useContext(OptsCtx)["Animation speed"] ?? 1);
+    return v > 0 ? v : 1;
+}
+function fast(t, k) {
+    if (k === 1)
+        return t;
+    const r = { ...t };
+    if (typeof r.stiffness === "number")
+        r.stiffness = r.stiffness * k * k;
+    if (typeof r.damping === "number")
+        r.damping = r.damping * k;
+    if (typeof r.duration === "number")
+        r.duration = r.duration / k;
+    if (typeof r.delay === "number")
+        r.delay = r.delay / k;
+    return r;
+}
+/** Page stages show the filled and the bordered look side by side, each under a small tag. */
+function Pair({ children, stack = false }) {
+    const only = useContext(VariantCtx);
+    if (only)
+        return <div className="d-pair d-pair--one"><div className="d-col" data-variant={only}>{children(only)}</div></div>;
+    return (<div className={`d-pair ${stack ? "d-pair--stack" : ""}`}>
+      {VARIANTS.map((v) => (<div key={v} className="d-col" data-variant={v}><span className="d-tag">{cap(v)}</span>{children(v)}</div>))}
+    </div>);
+}
+/** A marker with two edges on their own springs: the leading edge runs ahead and the trailing edge
+ *  catches up, so the marker stretches while it moves. */
+function useEdges(target, lead = 520, trail = 260, stretch = 1) {
+    const a = useMotionValue(target ? target[0] : 0);
+    const b = useMotionValue(target ? target[1] : 0);
+    const prev = useRef(null);
+    const k = useSpeed();
+    useEffect(() => {
+        if (!target)
+            return;
+        const p = prev.current;
+        prev.current = target;
+        if (!p) {
+            a.set(target[0]);
+            b.set(target[1]);
+            return;
+        }
+        const forward = target[0] >= p[0];
+        const slow = Math.max(40, trail + (lead - trail) * (1 - stretch));
+        const fastT = { type: "spring", stiffness: lead * k * k, damping: 34 * k, mass: 0.8 };
+        const slowT = { type: "spring", stiffness: slow * k * k, damping: 30 * k, mass: 0.9 };
+        const ca = animate(a, target[0], forward ? slowT : fastT);
+        const cb = animate(b, target[1], forward ? fastT : slowT);
+        return () => { ca.stop(); cb.stop(); };
+    }, [target?.[0], target?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+    return [a, b];
+}
+/* Measures the [start, end] of child number i along x or y inside a container. */
+function useSpan(ref, sel, i, axis = "x", deps = []) {
+    const [span, setSpan] = useState(null);
+    useLayoutEffect(() => {
+        const m = () => {
+            const box = ref.current;
+            const el = box?.querySelectorAll(sel)[i];
+            if (!box || !el)
+                return;
+            const a = axis === "x" ? el.offsetLeft : el.offsetTop, s = axis === "x" ? el.offsetWidth : el.offsetHeight;
+            setSpan([a, a + s]);
+        };
+        m();
+        const ro = new ResizeObserver(m);
+        if (ref.current)
+            ro.observe(ref.current);
+        return () => ro.disconnect();
+    }, [i, axis, sel, ...deps]); // eslint-disable-line react-hooks/exhaustive-deps
+    return span;
+}
+/* ================= OTP ================= */
+function Otp({ v, label: labelProp, note: noteProp }) {
+    const optLabel = useOpt("Label", "Enter the code we sent to your phone"), optNote = useOpt("Note under the boxes", "Try 123456. Any other code shakes.");
+    const label = labelProp ?? optLabel, note = noteProp ?? optNote;
+    const count = Math.max(4, Math.min(8, Math.round(useOpt("Number of boxes", 6)))), split = useFlag("Split into two groups", false), stretch = useOpt("How far the ring stretches", 0.5);
+    const k = useSpeed();
+    const good = "12345678".slice(0, count).replace(/(\d)$/, (d) => d); // 123456 for six boxes
+    const [val, setVal] = useState("");
+    const [focus, setFocus] = useState(false);
+    const [shake, setShake] = useState(0);
+    const [ok, setOk] = useState(false);
+    const inp = useRef(null), boxes = useRef(null);
+    const cur = Math.min(val.length, count - 1);
+    const span = useSpan(boxes, ".p-otp__box", cur, "x", [count, split]);
+    const [a, b] = useEdges(focus && !ok ? span : null, 640, 260, stretch);
+    const rw = useTransform([a, b], ([x, y]) => y - x);
+    const change = (s) => {
+        const d = s.replace(/\D/g, "").slice(0, count);
+        setVal(d);
+        setOk(false);
+        if (d.length === count) {
+            if (d === good)
+                setOk(true);
+            else {
+                setShake((x) => x + 1);
+                setTimeout(() => setVal(""), 520);
+            }
+        }
+    };
+    return (<div className={`p-otp ${v} ${ok ? "ok" : ""}`}>
+      <label className="p-otp__label" htmlFor={`${v}-otp`}>{label}</label>
+      <motion.div className="p-otp__field" key={shake} animate={shake ? { x: [0, -10, 9, -7, 5, -3, 0] } : {}} transition={{ duration: 0.45 / k }} onClick={() => inp.current?.focus()}>
+        <input id={`${v}-otp`} ref={inp} inputMode="numeric" autoComplete="one-time-code" value={val} maxLength={count} onChange={(e) => change(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}/>
+        <div className="p-otp__boxes" ref={boxes}>
+          {span && <motion.span className="p-otp__ring" style={{ x: a, width: rw }} animate={{ opacity: focus && !ok ? 1 : 0 }} transition={{ duration: 0.22 / k }} aria-hidden="true"/>}
+          {Array.from({ length: count }, (_, i) => (<span key={i} className={`p-otp__box ${val[i] ? "on" : ""} ${split && i === Math.floor(count / 2) - 1 ? "gap" : ""}`}>
+              <AnimatePresence>{val[i] && (<motion.b initial={{ y: 12, opacity: 0, scale: 0.7, filter: "blur(4px)" }} animate={{ y: 0, opacity: 1, scale: ok ? [1, 1.15, 1] : 1, filter: "blur(0px)" }} exit={{ opacity: 0, scale: 0.6 }} transition={fast({ type: "spring", stiffness: 520, damping: 30, delay: ok ? i * 0.04 : 0 }, k)}>{val[i]}</motion.b>)}</AnimatePresence>
+            </span>))}
+        </div>
+      </motion.div>
+      <p className="p-otp__note">{ok ? "Code accepted." : note}</p>
+    </div>);
+}
+function OtpPage() { return <Pair>{(v) => <Otp v={v}/>}</Pair>; }
+const split = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
+.up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage .d-pair { display: flex; gap: 56px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.up-stage .d-pair--stack { flex-direction: column; gap: 40px; }
+.up-stage .d-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.up-stage .d-tag { font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .d-col { transition: opacity .3s; }
+.up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
+  --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;
+  --e1: cubic-bezier(.2, .7, .2, 1); --bounce: cubic-bezier(.3, 1.35, .5, 1); --t: calc(.22s / var(--ui-speed, 1));
+  --r: var(--ui-r, 999px); --h: var(--ui-h-md, 44px); --bw: var(--ui-border, 1px);
+  color: var(--ink); font-family: var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .d-pair { gap: 64px 48px; align-items: flex-start; zoom: var(--ui-scale, 1); }
+.up-stage .d-pair--one { gap: 0; }
+.up-stage .d-col { gap: 16px; }
+.up-stage .d-tag { font: 500 12px/1 var(--font-sans); color: var(--ink2); letter-spacing: 0; }
+.up-stage .p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.up-stage .p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-stage button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.up-stage input { font: inherit; color: inherit; }
+.up-stage svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-stage .p-lit { position: relative; isolation: isolate; }
+.up-stage .p-lit::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: var(--hov, 0); transition: opacity .3s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * .55)), transparent 70%); mix-blend-mode: soft-light; }
+.up-stage .filled.p-lit::after { background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * 1.4)), transparent 70%); mix-blend-mode: overlay; }
+.up-stage .p-otp { width: 304px; display: flex; flex-direction: column; gap: 8px; }
+.up-stage .p-otp__label { font: 500 14px/18px var(--ui-font, var(--font-sans)); }
+.up-stage .p-otp__field { position: relative; }
+.up-stage .p-otp__field input { position: absolute; inset: 0; z-index: 2; opacity: 0; width: 100%; font-size: 16px; caret-color: transparent; }
+.up-stage .p-otp__boxes { position: relative; display: flex; gap: 8px; }
+.up-stage .p-otp__box { position: relative; flex: 1 1 0; display: grid; place-items: center; height: 52px; border-radius: 16px; background: var(--soft); font: 600 20.8px/1 var(--ui-font, var(--font-sans)); transition: background-color var(--t) var(--e1), color var(--t) var(--e1), box-shadow var(--t) var(--e1); }
+.up-stage .p-otp__box.gap { margin-right: 12px; }
+.up-stage .p-otp.bordered .p-otp__box { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); }
+.up-stage .p-otp.ok .p-otp__box { background: var(--fill); color: var(--on); }
+.up-stage .p-otp.bordered.ok .p-otp__box { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.up-stage .p-otp__ring { position: absolute; left: 0; top: 0; height: 52px; z-index: 1; border-radius: 16px; box-shadow: 0 0 0 2px var(--ink); pointer-events: none; }
+.up-stage .p-otp__note { margin: 0; font: 400 13px/18px var(--ui-font, var(--font-sans)); color: var(--ink2); }
+.up-stage .p-spin { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: p-spin .7s linear infinite; }
+@keyframes p-spin { to { rotate: 360deg; } }
+@media (max-width: 809px) {
+  .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
+  .up-stage { grid-template-columns: minmax(0, 1fr); }
+  .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
+}`;
+/** Drop-in component. The "Copy as" look and the settings you chose on the page are baked in below;
+ *  pass `variant` ("filled" or "bordered") or `opts` (setting name -> value) to override them. */
+export default function OtpPageComponent({ variant = VARIANT, opts } = {}) {
+    const o = { ...OPTS, ...opts };
+    return (<div className="up-stage" style={optsToVars(o)}>
+      <style>{STYLES}</style>
+      <OptsCtx.Provider value={o}>
+        <VariantCtx.Provider value={variant}>
+          <OtpPage />
+        </VariantCtx.Provider>
+      </OptsCtx.Provider>
+    </div>);
+}
+const VARIANT = /*@VARIANT*/ null;
+const OPTS = /*@OPTS*/ {};

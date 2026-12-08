@@ -4,18 +4,18 @@ import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CATEGORIES, ITEMS, type Category, type Item } from "@/lib/catalog";
 import { Demo } from "./demos";
-import Footer from "./Footer";
+import { useSite } from "./site/SiteProvider";
+import { badgeOf } from "@/lib/site";
 
 const HEART = (<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.5-7.6-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.6 2.7c0 5.7-7.6 10.2-7.6 10.2Z" /></svg>);
 const SHARE = (<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12" /></svg>);
 
-function Card({ item }: { item: Item }) {
-  const [liked, setLiked] = useState(false);
+export function Card({ item }: { item: Item }) {
+  const { favs, toggleFav } = useSite();
+  const liked = favs.includes(item.id);
   const [pop, setPop] = useState(false);
   const [note, setNote] = useState("");
-  useEffect(() => { try { setLiked(JSON.parse(localStorage.getItem("debugged-ui:liked") || "[]").includes(item.id)); } catch {} }, [item.id]);
-  const like = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); const on = !liked; setLiked(on); setPop(false); requestAnimationFrame(() => setPop(on));
-    try { const s = new Set<string>(JSON.parse(localStorage.getItem("debugged-ui:liked") || "[]")); if (on) s.add(item.id); else s.delete(item.id); localStorage.setItem("debugged-ui:liked", JSON.stringify([...s])); } catch {} };
+  const like = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); const on = !liked; toggleFav(item.id); setPop(false); requestAnimationFrame(() => setPop(on)); };
   const share = async (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); const url = `${location.origin}/component/${item.id}`;
     try { await navigator.clipboard.writeText(url); setNote("Link copied"); } catch { setNote("Copy failed"); } setTimeout(() => setNote(""), 1600); };
   return (
@@ -30,7 +30,7 @@ function Card({ item }: { item: Item }) {
           </div>
         </div>
         <div className="card-body">
-          <h3>{item.name}</h3>
+          <h3>{item.name}{badgeOf(item) === "Updated" && <span className="dx-badge dx-badge--updated">Updated</span>}</h3>
           <span className="card-cat">{item.category}</span>
         </div>
         {item.copies !== null && (
@@ -80,7 +80,6 @@ const Library = forwardRef<HTMLDivElement>(function Library(_, ref) {
         <div className="empty"><b>No components match “{q}”</b><span style={{ color: "var(--site-soft)", fontSize: 13 }}>Try another word, or clear the search.</span>
           <button type="button" className="pill" onClick={() => { setQ(""); setCat("All"); }}>Show all components</button></div>
       )}
-      <Footer />
     </section>
   );
 });

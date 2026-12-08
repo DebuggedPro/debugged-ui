@@ -1,0 +1,278 @@
+"use client";
+/**
+ * WavePreloaderPage — copied from DUI.
+ * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
+ * The styles are inside the file, so there is nothing else to import.
+ */
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+const VARIANTS = ["filled", "bordered"];
+const OptsCtx = createContext({});
+/** When set, Pair shows only this look (used by the copied code). */
+const VariantCtx = createContext(null);
+function useOpt(name, fallback) {
+    const o = useContext(OptsCtx);
+    const v = o[name];
+    if (v === undefined || v === "")
+        return fallback;
+    return (typeof fallback === "number" ? Number(v) : v);
+}
+/** "On"/"Off" switches from the sidebar. */
+function useFlag(name, fallback = true) {
+    const v = useContext(OptsCtx)[name];
+    return v === undefined ? fallback : v === "On";
+}
+/** Shape and colour settings become CSS variables on the stage. */
+function optsToVars(o) {
+    const s = {};
+    if (o["Ends"] === "Rounded")
+        s["--ui-r"] = (typeof o["Corners"] === "number" && o["Corners"] < 28 ? o["Corners"] : 12) + "px";
+    else if (typeof o["Corners"] === "number" && o["Corners"] < 28)
+        s["--ui-r"] = o["Corners"] + "px";
+    if (typeof o["Height"] === "number" && o["Height"] !== 44)
+        s["--ui-h-md"] = Math.max(24, o["Height"]) + "px";
+    if (typeof o["Outline"] === "number" && o["Outline"] !== 1)
+        s["--ui-border"] = Math.min(6, o["Outline"]) + "px";
+    if (typeof o["Animation speed"] === "number")
+        s["--ui-speed"] = String(o["Animation speed"]);
+    if (o["Size"] === "S")
+        s["--ui-scale"] = "0.86";
+    else if (o["Size"] === "L")
+        s["--ui-scale"] = "1.16";
+    if (o["Colour"]) {
+        s["--ui-accent"] = String(o["Colour"]);
+        s["--ui-on"] = o["Colour"] === "#F5B800" ? "#1D1D1F" : "#FFFFFF";
+    }
+    if (o["Font"] && o["Font"] !== "Manrope" && o["Font"] !== "Your site's font")
+        s["--ui-font"] = `"${o["Font"]}", var(--font-sans)`;
+    return s;
+}
+/** Animation speed from the sidebar: 2 means twice as fast. Springs get stiffer, durations shorter. */
+function useSpeed() {
+    const v = Number(useContext(OptsCtx)["Animation speed"] ?? 1);
+    return v > 0 ? v : 1;
+}
+const RIBBON = {
+    Drift: {
+        strand: (f, u, t) => {
+            const a = -0.62 + Math.sin(t * 0.45) * 0.16;
+            const L = 1.15;
+            const x0 = -0.55 + Math.sin(t * 0.3) * 0.05, y0 = -0.62;
+            const bend = 0.32 + Math.sin(t * 0.6 + u * 2) * 0.06;
+            const w = (1 - u) * 0.62 + 0.1;
+            const cx = x0 + u * L * Math.cos(a + 1.35) + Math.sin(u * Math.PI) * bend, cy = y0 + u * L * Math.sin(a + 1.35) * 0.95;
+            const off = (f - 0.5) * w;
+            return [cx + off * Math.cos(a) + Math.sin(t + f * 6) * 0.015, cy + off * Math.sin(a) + Math.cos(t * 0.8 + f * 5) * 0.015];
+        },
+        col: (_f, u) => (u < 0.55 ? mix([30, 90, 255], [140, 110, 230], u / 0.55) : mix([200, 120, 200], [255, 150, 40], (u - 0.55) / 0.45)),
+        width: (u) => 0.5 + u * 0.5,
+    },
+    Sway: {
+        strand: (f, u, t) => [(u - 0.5) * 1.5, (f - 0.5) * 0.36 + Math.sin(u * 3 + t * 1.1) * 0.16 + Math.sin(t * 0.4) * 0.05],
+        col: (f) => mix([255, 70, 170], [120, 80, 255], f), width: () => 1,
+    },
+    Halo: {
+        strand: (f, u, t) => { const a = u * Math.PI * 2 + t * 0.3, r = 0.42 + (f - 0.5) * 0.22 + Math.sin(a * 3 + t) * 0.03; return [Math.cos(a) * r, Math.sin(a) * r]; },
+        col: (f) => (f < 0.5 ? mix([40, 200, 120], [40, 120, 255], f * 2) : mix([40, 120, 255], [255, 210, 60], (f - 0.5) * 2)), width: () => 1,
+    },
+    Tide: {
+        strand: (f, u, t) => [(u - 0.5) * 1.4, (f - 0.5) * 0.5 + Math.sin(u * 5 - t * 1.4 + f * 2) * 0.06],
+        col: (f) => (f < 0.5 ? mix([255, 40, 30], [255, 120, 20], f * 2) : mix([255, 120, 20], [255, 220, 60], (f - 0.5) * 2)), width: () => 1,
+    },
+    Whirl: {
+        strand: (f, u, t) => { const a = u * Math.PI * 3 + t * 0.8 + f * 0.6, r = 0.08 + u * 0.42; return [Math.cos(a) * r, Math.sin(a) * r]; },
+        col: (_f, u) => mix([255, 220, 60], [40, 90, 255], u), width: () => 1,
+    },
+    Smoke: {
+        strand: (f, u, t) => [(u - 0.5) * 1.3 + Math.sin(t * 0.3 + f) * 0.05, (f - 0.5) * 0.18 + Math.sin(u * 2.5 + t * 0.7 + f * 3) * 0.08],
+        col: (f) => mix([150, 150, 156], [220, 220, 226], f), width: () => 1,
+    },
+};
+function mix(a, b, k) { const t = Math.max(0, Math.min(1, k)); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function WavePreloaderPage() {
+    const style = useOpt("Style", "Drift"), light = useOpt("Mode", "Dark") === "Light";
+    const rSpeed = useOpt("Ripple speed", 1), rSize = useOpt("Ripple size", 1), dot = useOpt("Dot size", 2.5);
+    const dots = useFlag("Dots near the pointer", true), counter = useFlag("Counter", true), bar = useFlag("Progress bar", true);
+    const k = useSpeed();
+    const cv = useRef(null);
+    const [pct, setPct] = useState(0);
+    const [done, setDone] = useState(false);
+    const ptr = useRef({ x: -1, y: -1, s: 0 });
+    const cfg = useRef({ style, rSpeed, rSize, dot, dots, light });
+    cfg.current = { style, rSpeed, rSize, dot, dots, light };
+    // the count runs 0 -> 100, fades out, then starts again
+    useEffect(() => {
+        let raf = 0, t0 = performance.now(), hold = 0;
+        const dur = 3400 / k;
+        const tick = (now) => {
+            if (hold) {
+                if (now - hold > 2200 / k) {
+                    hold = 0;
+                    t0 = now;
+                    setDone(false);
+                }
+            }
+            else {
+                const p = Math.min(1, (now - t0) / dur);
+                const e = 1 - Math.pow(1 - p, 2.2);
+                setPct(Math.round(e * 100));
+                if (p >= 1) {
+                    hold = now;
+                    setDone(true);
+                }
+            }
+            raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
+    }, [k]);
+    useEffect(() => {
+        const c = cv.current, ctx = c.getContext("2d");
+        const off = document.createElement("canvas"), o = off.getContext("2d");
+        let raf = 0;
+        const t0 = performance.now();
+        const frame = (now) => {
+            const cf = cfg.current, rib = RIBBON[cf.style] ?? RIBBON.Drift;
+            const t = ((now - t0) / 1000) * cf.rSpeed;
+            const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+            if (c.width !== Math.round(w * dpr)) {
+                c.width = Math.round(w * dpr);
+                c.height = Math.round(h * dpr);
+            }
+            const q = 0.25, ow = Math.max(1, Math.round(w * q)), oh = Math.max(1, Math.round(h * q));
+            if (off.width !== ow) {
+                off.width = ow;
+                off.height = oh;
+            }
+            o.setTransform(1, 0, 0, 1, 0, 0);
+            o.clearRect(0, 0, ow, oh);
+            o.globalCompositeOperation = cf.light ? "multiply" : "lighter";
+            const S = Math.min(w, h * 1.4) * 0.27 * cf.rSize * q, cx = ow * 0.52, cy = oh * 0.4;
+            const p = ptr.current;
+            ptr.current.s += ((p.x >= 0 ? 1 : 0) - p.s) * 0.08;
+            const F = 22, U = 48;
+            for (let fi = 0; fi < F; fi++) {
+                const f = fi / (F - 1);
+                o.beginPath();
+                for (let ui = 0; ui <= U; ui++) {
+                    const u = ui / U;
+                    const [nx, ny] = rib.strand(f, u, t);
+                    let x = cx + nx * S, y = cy + ny * S;
+                    if (p.s > 0.01) {
+                        const px = p.x * q, py = p.y * q, dx = x - px, dy = y - py, d = Math.hypot(dx, dy) + 0.001, R = 40 * q * cf.rSize * 2;
+                        if (d < R) {
+                            const push = (1 - d / R) ** 2 * R * 0.45 * p.s;
+                            x += (dx / d) * push;
+                            y += (dy / d) * push;
+                        }
+                    }
+                    if (ui === 0)
+                        o.moveTo(x, y);
+                    else
+                        o.lineTo(x, y);
+                }
+                const [r, g, b] = rib.col(f, 0.5);
+                const grad = o.createLinearGradient(cx + rib.strand(f, 0, t)[0] * S, cy + rib.strand(f, 0, t)[1] * S, cx + rib.strand(f, 1, t)[0] * S, cy + rib.strand(f, 1, t)[1] * S);
+                for (const u of [0, 0.35, 0.7, 1]) {
+                    const [cr, cg, cb] = rib.col(f, u);
+                    grad.addColorStop(u, `rgba(${cr | 0},${cg | 0},${cb | 0},${cf.light ? 0.5 : 0.32})`);
+                }
+                o.strokeStyle = cf.style === "Drift" ? grad : `rgba(${r | 0},${g | 0},${b | 0},${cf.light ? 0.45 : 0.3})`;
+                o.lineWidth = Math.max(0.6, S * 0.035 * rib.width(f));
+                o.lineCap = "round";
+                o.stroke();
+            }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+            ctx.filter = `blur(${Math.round(Math.min(w, h) * 0.022)}px)`;
+            ctx.drawImage(off, 0, 0, w, h);
+            ctx.filter = "none";
+            if (cf.dots && p.x >= 0) {
+                ctx.fillStyle = cf.light ? "rgba(29,29,31,.55)" : "rgba(242,240,234,.7)";
+                const G = 14;
+                for (let gx = Math.floor((p.x - 90) / G) * G; gx < p.x + 90; gx += G)
+                    for (let gy = Math.floor((p.y - 90) / G) * G; gy < p.y + 90; gy += G) {
+                        const d = Math.hypot(gx - p.x, gy - p.y);
+                        if (d > 90)
+                            continue;
+                        const s = cf.dot * (1 - d / 90) * p.s;
+                        if (s < 0.2)
+                            continue;
+                        ctx.beginPath();
+                        ctx.arc(gx + Math.sin(t * 2 + gy) * 1.5, gy + Math.cos(t * 2 + gx) * 1.5, s / 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+            }
+            raf = requestAnimationFrame(frame);
+        };
+        raf = requestAnimationFrame(frame);
+        return () => cancelAnimationFrame(raf);
+    }, []);
+    const status = pct < 40 ? "PREPARING INTERFACE" : pct < 80 ? "LOADING CONTENT" : "ALMOST THERE";
+    return (<div className={`p-wave ${light ? "light" : ""} ${done ? "done" : ""}`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Loading" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); ptr.current.x = e.clientX - r.left; ptr.current.y = e.clientY - r.top; }} onPointerLeave={() => { ptr.current.x = -1; }}>
+      <canvas ref={cv} aria-hidden="true"/>
+      <div className="p-wave__foot">
+        {counter && <span className="p-wave__count">{String(pct).padStart(3, "0")}<sup>%</sup></span>}
+        <span className="p-wave__status">{status}</span>
+        {bar && <span className="p-wave__bar"><i style={{ transform: `scaleX(${pct / 100})` }}/></span>}
+      </div>
+    </div>);
+}
+const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
+.up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage .d-pair { display: flex; gap: 56px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.up-stage .d-pair--stack { flex-direction: column; gap: 40px; }
+.up-stage .d-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.up-stage .d-tag { font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .d-col { transition: opacity .3s; }
+.up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
+  --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;
+  --e1: cubic-bezier(.2, .7, .2, 1); --bounce: cubic-bezier(.3, 1.35, .5, 1); --t: calc(.22s / var(--ui-speed, 1));
+  --r: var(--ui-r, 999px); --h: var(--ui-h-md, 44px); --bw: var(--ui-border, 1px);
+  color: var(--ink); font-family: var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .d-pair { gap: 64px 48px; align-items: flex-start; zoom: var(--ui-scale, 1); }
+.up-stage .d-pair--one { gap: 0; }
+.up-stage .d-col { gap: 16px; }
+.up-stage .d-tag { font: 500 12px/1 var(--font-sans); color: var(--ink2); letter-spacing: 0; }
+.up-stage .p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.up-stage .p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-stage button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.up-stage input { font: inherit; color: inherit; }
+.up-stage svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-stage .p-lit { position: relative; isolation: isolate; }
+.up-stage .p-lit::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: var(--hov, 0); transition: opacity .3s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * .55)), transparent 70%); mix-blend-mode: soft-light; }
+.up-stage .filled.p-lit::after { background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * 1.4)), transparent 70%); mix-blend-mode: overlay; }
+.up-stage .p-spin { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: p-spin .7s linear infinite; }
+@keyframes p-spin { to { rotate: 360deg; } }
+@media (max-width: 809px) {
+  .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
+  .up-stage { grid-template-columns: minmax(0, 1fr); }
+  .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
+}
+.up-stage .p-wave { position: absolute; inset: 24px; border-radius: 14px; background: #0D0D0F; color: #F2F0EA; overflow: hidden; transition: background-color .45s ease-out, color .45s ease-out; }
+.up-stage .p-wave.light { background: #F2F0EA; color: #1D1D1F; }
+.up-stage .p-wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .6s ease-out; }
+.up-stage .p-wave.done canvas, .up-stage .p-wave.done .p-wave__foot { opacity: 0; }
+.up-stage .p-wave__foot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px 16px; padding: 0 28px 17px; transition: opacity .45s ease-out; }
+.up-stage .p-wave__count { font: 500 clamp(56px, 11vw, 107.6px)/.82 var(--font-sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.up-stage .p-wave__count sup { font-size: .2em; letter-spacing: 0; vertical-align: top; position: relative; top: .2em; margin-left: .25em; opacity: .7; }
+.up-stage .p-wave__status { padding-bottom: 6px; font: 500 10.5px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .14em; opacity: .62; }
+.up-stage .p-wave__bar { grid-column: 1 / -1; height: 1px; background: color-mix(in srgb, currentColor 16%, transparent); overflow: hidden; }
+.up-stage .p-wave__bar i { display: block; height: 100%; background: currentColor; transform-origin: 0 50%; }`;
+/** Drop-in component. The "Copy as" look and the settings you chose on the page are baked in below;
+ *  pass `variant` ("filled" or "bordered") or `opts` (setting name -> value) to override them. */
+export default function WavePreloaderPageComponent({ variant = VARIANT, opts } = {}) {
+    const o = { ...OPTS, ...opts };
+    return (<div className="up-stage" style={optsToVars(o)}>
+      <style>{STYLES}</style>
+      <OptsCtx.Provider value={o}>
+        <VariantCtx.Provider value={variant}>
+          <WavePreloaderPage />
+        </VariantCtx.Provider>
+      </OptsCtx.Provider>
+    </div>);
+}
+const VARIANT = /*@VARIANT*/ null;
+const OPTS = /*@OPTS*/ {};

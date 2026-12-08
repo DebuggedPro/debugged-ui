@@ -1,0 +1,378 @@
+"use client";
+/**
+ * SiteLoaderPage — copied from DUI.
+ * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
+ * The styles are inside the file, so there is nothing else to import.
+ */
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+const VARIANTS = ["filled", "bordered"];
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const OptsCtx = createContext({});
+/** When set, Pair shows only this look (used by the copied code). */
+const VariantCtx = createContext(null);
+function useOpt(name, fallback) {
+    const o = useContext(OptsCtx);
+    const v = o[name];
+    if (v === undefined || v === "")
+        return fallback;
+    return (typeof fallback === "number" ? Number(v) : v);
+}
+/** "On"/"Off" switches from the sidebar. */
+function useFlag(name, fallback = true) {
+    const v = useContext(OptsCtx)[name];
+    return v === undefined ? fallback : v === "On";
+}
+/** Shape and colour settings become CSS variables on the stage. */
+function optsToVars(o) {
+    const s = {};
+    if (o["Ends"] === "Rounded")
+        s["--ui-r"] = (typeof o["Corners"] === "number" && o["Corners"] < 28 ? o["Corners"] : 12) + "px";
+    else if (typeof o["Corners"] === "number" && o["Corners"] < 28)
+        s["--ui-r"] = o["Corners"] + "px";
+    if (typeof o["Height"] === "number" && o["Height"] !== 44)
+        s["--ui-h-md"] = Math.max(24, o["Height"]) + "px";
+    if (typeof o["Outline"] === "number" && o["Outline"] !== 1)
+        s["--ui-border"] = Math.min(6, o["Outline"]) + "px";
+    if (typeof o["Animation speed"] === "number")
+        s["--ui-speed"] = String(o["Animation speed"]);
+    if (o["Size"] === "S")
+        s["--ui-scale"] = "0.86";
+    else if (o["Size"] === "L")
+        s["--ui-scale"] = "1.16";
+    if (o["Colour"]) {
+        s["--ui-accent"] = String(o["Colour"]);
+        s["--ui-on"] = o["Colour"] === "#F5B800" ? "#1D1D1F" : "#FFFFFF";
+    }
+    if (o["Font"] && o["Font"] !== "Manrope" && o["Font"] !== "Your site's font")
+        s["--ui-font"] = `"${o["Font"]}", var(--font-sans)`;
+    return s;
+}
+/** Animation speed from the sidebar: 2 means twice as fast. Springs get stiffer, durations shorter. */
+function useSpeed() {
+    const v = Number(useContext(OptsCtx)["Animation speed"] ?? 1);
+    return v > 0 ? v : 1;
+}
+/** Page stages show the filled and the bordered look side by side, each under a small tag. */
+function Pair({ children, stack = false }) {
+    const only = useContext(VariantCtx);
+    if (only)
+        return <div className="d-pair d-pair--one"><div className="d-col" data-variant={only}>{children(only)}</div></div>;
+    return (<div className={`d-pair ${stack ? "d-pair--stack" : ""}`}>
+      {VARIANTS.map((v) => (<div key={v} className="d-col" data-variant={v}><span className="d-tag">{cap(v)}</span>{children(v)}</div>))}
+    </div>);
+}
+/* ================= Web Loader: dots roam, strings stretch between near neighbours ================= */
+function Web({ v }) {
+    const colour = useOpt("Colour", ""), size = useOpt("Loader size", 200), dotS = useOpt("Dot size", 1), thick = useOpt("String thickness", 1), alpha = useOpt("String opacity", 0.5);
+    const speed = useOpt("Animation speed", 2.2), rnd = useOpt("Randomness", 1), mov = useOpt("Movement", 1.2);
+    const tension = useOpt("Tension", 1), elastic = useOpt("Elasticity", 1), stiff = useOpt("Stiffness", 1), damp = useOpt("Damping", 1);
+    const cv = useRef(null);
+    const cfg = useRef({ colour, dotS, thick, alpha, speed, rnd, mov, tension, elastic, stiff, damp });
+    cfg.current = { colour, dotS, thick, alpha, speed, rnd, mov, tension, elastic, stiff, damp };
+    useEffect(() => {
+        const c = cv.current, ctx = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+        c.width = size * dpr;
+        c.height = size * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const N = 58, R = size * 0.4, cx = size / 2, cy = size / 2;
+        const nodes = Array.from({ length: N }, (_, i) => { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.92; return { x, y, hx: x, hy: y, vx: 0, vy: 0, big: i < 9, ph: Math.random() * 10 }; });
+        let raf = 0, t = 0, last = performance.now();
+        const frame = (now) => {
+            const cf = cfg.current;
+            const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+            t += dt * cf.speed * 0.45;
+            ctx.clearRect(0, 0, size, size);
+            const kS = 0.03 * cf.stiff, kT = 0.05 * cf.tension, dmp = Math.max(0.6, Math.min(0.97, 1 - 0.12 * cf.damp)), el = cf.elastic;
+            for (const n of nodes) {
+                if (n.big) {
+                    const tx = n.hx + Math.cos(t * (0.9 + n.ph * 0.05) + n.ph) * R * 0.2 * cf.mov * (0.6 + 0.4 * cf.rnd * Math.sin(n.ph * 3)), ty = n.hy + Math.sin(t * (1.1 + n.ph * 0.04) + n.ph * 1.7) * R * 0.18 * cf.mov;
+                    n.vx += (tx - n.x) * kS * 1.4;
+                    n.vy += (ty - n.y) * kS * 1.4;
+                }
+                else {
+                    n.vx += (n.hx - n.x) * kS;
+                    n.vy += (n.hy - n.y) * kS;
+                    for (const b of nodes)
+                        if (b.big) {
+                            const dx = b.x - n.x, dy = b.y - n.y, d = Math.hypot(dx, dy);
+                            if (d < size * 0.2 && d > 0.1) {
+                                n.vx += (dx / d) * kT * el;
+                                n.vy += (dy / d) * kT * el;
+                            }
+                        }
+                }
+                n.vx *= dmp;
+                n.vy *= dmp;
+                n.x += n.vx;
+                n.y += n.vy;
+            }
+            const ink = cf.colour || "#F5F5F7";
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 0.6 * cf.thick;
+            const lim = size * 0.27;
+            for (let i = 0; i < N; i++)
+                for (let j = i + 1; j < N; j++) {
+                    const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+                    if (d < lim) {
+                        ctx.globalAlpha = Math.min(1, (1 - d / lim) * cf.alpha * 2);
+                        ctx.beginPath();
+                        ctx.moveTo(a.x, a.y);
+                        ctx.lineTo(b.x, b.y);
+                        ctx.stroke();
+                    }
+                }
+            ctx.globalAlpha = 1;
+            for (const n of nodes) {
+                const r = (n.big ? 3.6 : 1.2) * cf.dotS * (size / 200);
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+                if (n.big && v === "bordered") {
+                    ctx.fillStyle = "#0D0D0F";
+                    ctx.fill();
+                    ctx.lineWidth = 1.2;
+                    ctx.strokeStyle = ink;
+                    ctx.stroke();
+                    ctx.lineWidth = 0.6 * cf.thick;
+                }
+                else {
+                    ctx.fillStyle = ink;
+                    ctx.fill();
+                }
+            }
+            raf = requestAnimationFrame(frame);
+        };
+        raf = requestAnimationFrame(frame);
+        return () => cancelAnimationFrame(raf);
+    }, [size, v]);
+    return <canvas ref={cv} className="p-web" style={{ width: size, height: size }} role="progressbar" aria-label="Loading"/>;
+}
+/* ================= Site Loader: a full-screen preloader, inline spinners and skeleton placeholders ================= */
+/** A ring spinner for buttons, rows and cards. */
+function Spinner({ size = 20, label = "Loading" }) {
+    return (<span className="p-ring" role="status" aria-label={label} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle className="p-ring__track" cx="12" cy="12" r="9.5"/><circle className="p-ring__arc" cx="12" cy="12" r="9.5" pathLength={100}/></svg>
+    </span>);
+}
+/** Three dots that take turns, for "typing" or "syncing". */
+function Dots({ label = "Loading" }) {
+    return (<span className="p-dots" role="status" aria-label={label}><i /><i /><i /></span>);
+}
+/** A placeholder bar with a soft shimmer. */
+function Skel({ w = "100%", h = 12, r = 6 }) {
+    return <span className="p-skel" aria-hidden="true" style={{ width: w, height: h, borderRadius: r }}/>;
+}
+/** Progress that eases toward 100% over `ms`, slowing near the end like a real page load. */
+function useLoadProgress(run, ms) {
+    const [pct, setPct] = useState(0);
+    useEffect(() => {
+        let raf = 0;
+        const t0 = performance.now();
+        setPct(0);
+        const tick = (now) => { const p = Math.min(1, (now - t0) / ms); const e = p < 0.8 ? (p / 0.8) * 0.9 : 0.9 + ((p - 0.8) / 0.2) * 0.1; setPct(Math.round(e * 100)); if (p < 1)
+            raf = requestAnimationFrame(tick); };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
+    }, [run, ms]);
+    return pct;
+}
+/** The full-screen cover: brand mark, a counter, a bar and a status line. Covers its nearest positioned parent. */
+function Preloader({ v, pct, brand, messages, mark }) {
+    const outer = useContext(OptsCtx);
+    const accent = String(outer["Colour"] ?? "");
+    const ink = v === "filled" ? (accent && accent !== "#F5B800" ? "#FFFFFF" : "#1D1D1F") : (accent || "#F5F5F7");
+    const msg = messages.length ? messages[Math.min(messages.length - 1, Math.floor((pct / 100) * messages.length))] : "";
+    return (<motion.div className={`p-pre ${v}`} role="progressbar" aria-label={`Loading ${brand}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} initial={{ opacity: 1 }} exit={{ clipPath: "inset(0 0 100% 0)", transition: { duration: 0.6, ease: [0.7, 0, 0.2, 1] } }} style={{ clipPath: "inset(0 0 0% 0)" }}>
+      <div className="p-pre__mark">
+        {mark === "Web" && <OptsCtx.Provider value={{ ...outer, "Loader size": 84, Colour: ink }}><Web v={v}/></OptsCtx.Provider>}
+        {mark === "Ring" && <Spinner size={44} label={`Loading ${brand}`}/>}
+        <b className="p-pre__brand">{brand}</b>
+      </div>
+      <div className="p-pre__foot">
+        <span className="p-pre__count">{pct}<sup>%</sup></span>
+        <span className="p-pre__msg">{msg}</span>
+        <span className="p-pre__bar"><motion.i animate={{ scaleX: pct / 100 }} transition={{ type: "spring", stiffness: 220, damping: 30 }}/></span>
+      </div>
+    </motion.div>);
+}
+const splitList = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+function FullScreenLoad({ v }) {
+    const brand = useOpt("Brand", "DUI"), messages = splitList(useOpt("Messages", "Loading fonts, Fetching data, Almost there")), mark = useOpt("Mark", "Web");
+    const k = useSpeed(), ms = useOpt("Load time", 2400) / k;
+    const [run, setRun] = useState(0);
+    const pct = useLoadProgress(run, ms);
+    const [shown, setShown] = useState(true);
+    useEffect(() => { setShown(true); }, [run]);
+    useEffect(() => { if (pct >= 100) {
+        const t = setTimeout(() => setShown(false), 260);
+        return () => clearTimeout(t);
+    } }, [pct]);
+    return (<div className="p-sl">
+      <div className="p-sl__frame">
+        <div className="p-sl__site" aria-hidden={shown}>
+          <div className="p-sl__nav"><b>{brand}</b><span /><span /><span /></div>
+          <motion.h4 initial={false} animate={{ opacity: shown ? 0 : 1, y: shown ? 12 : 0 }} transition={{ delay: 0.25, type: "spring", stiffness: 260, damping: 26 }}>Your site is ready.</motion.h4>
+          <motion.p initial={false} animate={{ opacity: shown ? 0 : 1, y: shown ? 12 : 0 }} transition={{ delay: 0.35, type: "spring", stiffness: 260, damping: 26 }}>Everything loaded in the background while the cover held the stage.</motion.p>
+          <div className="p-sl__tiles"><i /><i /><i /></div>
+        </div>
+        <AnimatePresence>{shown && <Preloader key={run} v={v} pct={pct} brand={brand} messages={messages} mark={mark}/>}</AnimatePresence>
+      </div>
+      <button type="button" className={`p-btn p-sl__again ${v}`} onClick={() => setRun((r) => r + 1)}>Replay</button>
+    </div>);
+}
+function SpinnerSet({ v }) {
+    const k = useSpeed(), ms = useOpt("Load time", 2400) / k;
+    const [busy, setBusy] = useState(false);
+    const [done, setDone] = useState(false);
+    const go = () => { if (busy)
+        return; setBusy(true); setDone(false); setTimeout(() => { setBusy(false); setDone(true); setTimeout(() => setDone(false), 1400); }, ms * 0.7); };
+    return (<div className="p-sl p-sl--set">
+      <div className="p-sl__row"><Spinner size={16}/><Spinner size={24}/><Spinner size={36}/><Dots /></div>
+      <button type="button" className={`p-btn p-sl__load ${v}`} onClick={go} aria-busy={busy}>
+        {busy ? <><Spinner size={16} label="Loading more"/><span>Loading</span></> : <span>{done ? "Loaded 24 more" : "Load more"}</span>}
+      </button>
+      <div className={`p-sl__status ${v}`}><Spinner size={14} label="Syncing"/><span>Syncing 3 changes</span></div>
+    </div>);
+}
+function SkeletonCard({ v }) {
+    const k = useSpeed(), ms = useOpt("Load time", 2400) / k, shimmer = useFlag("Shimmer", true);
+    const [run, setRun] = useState(0);
+    const [ready, setReady] = useState(false);
+    useEffect(() => { setReady(false); const t = setTimeout(() => setReady(true), ms); return () => clearTimeout(t); }, [run, ms]);
+    return (<div className="p-sl">
+      <div className={`p-skc ${v}`} data-shimmer={shimmer} aria-busy={!ready}>
+        <AnimatePresence mode="wait" initial={false}>
+          {ready ? (<motion.div key="c" className="p-skc__in" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              <div className="p-skc__head"><span className="p-skc__av">AK</span><div><b>Asha Kapoor</b><small>Shift lead · 6 min ago</small></div></div>
+              <div className="p-skc__img"/>
+              <p>Opening checklist done. Fridge logs are in, and the float is counted.</p>
+            </motion.div>) : (<motion.div key="s" className="p-skc__in" exit={{ opacity: 0 }}>
+              <div className="p-skc__head"><Skel w={36} h={36} r={18}/><div className="p-skc__lines"><Skel w={120} h={11}/><Skel w={80} h={9}/></div></div>
+              <Skel h={108} r={12}/>
+              <div className="p-skc__lines"><Skel h={10}/><Skel w="72%" h={10}/></div>
+            </motion.div>)}
+        </AnimatePresence>
+      </div>
+      <button type="button" className={`p-btn p-sl__again ${v}`} onClick={() => setRun((r) => r + 1)}>Reload</button>
+    </div>);
+}
+function SiteLoad({ v }) {
+    const type = useOpt("Type", "Full screen");
+    if (type === "Spinner")
+        return <SpinnerSet v={v}/>;
+    if (type === "Skeleton")
+        return <SkeletonCard v={v}/>;
+    return <FullScreenLoad v={v}/>;
+}
+function SiteLoaderPage() { return <Pair>{(v) => <SiteLoad v={v}/>}</Pair>; }
+const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
+.up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage .d-pair { display: flex; gap: 56px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.up-stage .d-pair--stack { flex-direction: column; gap: 40px; }
+.up-stage .d-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.up-stage .d-tag { font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .d-col { transition: opacity .3s; }
+.up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
+  --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;
+  --e1: cubic-bezier(.2, .7, .2, 1); --bounce: cubic-bezier(.3, 1.35, .5, 1); --t: calc(.22s / var(--ui-speed, 1));
+  --r: var(--ui-r, 999px); --h: var(--ui-h-md, 44px); --bw: var(--ui-border, 1px);
+  color: var(--ink); font-family: var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .d-pair { gap: 64px 48px; align-items: flex-start; zoom: var(--ui-scale, 1); }
+.up-stage .d-pair--one { gap: 0; }
+.up-stage .d-col { gap: 16px; }
+.up-stage .d-tag { font: 500 12px/1 var(--font-sans); color: var(--ink2); letter-spacing: 0; }
+.up-stage .p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.up-stage .p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-stage button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.up-stage input { font: inherit; color: inherit; }
+.up-stage svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-stage .p-lit { position: relative; isolation: isolate; }
+.up-stage .p-lit::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: var(--hov, 0); transition: opacity .3s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * .55)), transparent 70%); mix-blend-mode: soft-light; }
+.up-stage .filled.p-lit::after { background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * 1.4)), transparent 70%); mix-blend-mode: overlay; }
+.up-stage .p-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; height: var(--h); padding: 0 20px; border-radius: var(--r); overflow: hidden;
+  font: 500 15px/1 var(--ui-font, var(--font-sans)); letter-spacing: -.01em; white-space: nowrap; transition: scale .34s var(--bounce), filter var(--t) var(--e1); }
+.up-stage .p-btn.filled { background: var(--fill); color: var(--on); }
+.up-stage .p-btn.bordered { color: var(--ink); box-shadow: inset 0 0 0 var(--bw) var(--edge); }
+.up-stage .p-btn:active { scale: .965; filter: brightness(.86); transition-duration: .12s; }
+.up-stage .p-spin { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: p-spin .7s linear infinite; }
+@keyframes p-spin { to { rotate: 360deg; } }
+@media (max-width: 809px) {
+  .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
+  .up-stage { grid-template-columns: minmax(0, 1fr); }
+  .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
+}
+.up-stage .p-web { display: block; }
+.up-stage .p-ring { display: inline-block; flex: none; color: var(--fill); }
+.up-stage .p-ring svg { display: block; width: 100%; height: 100%; animation: p-ring-rot calc(1s / var(--ui-speed, 1)) linear infinite; }
+.up-stage .p-ring__track { stroke: currentColor; opacity: .16; stroke-width: 2.6; }
+.up-stage .p-ring__arc { stroke: currentColor; stroke-width: 2.6; stroke-dasharray: 28 100; animation: p-ring-arc calc(1.4s / var(--ui-speed, 1)) var(--e1) infinite; }
+@keyframes p-ring-rot { to { rotate: 360deg; } }
+@keyframes p-ring-arc { 0% { stroke-dasharray: 6 100; stroke-dashoffset: 0; } 50% { stroke-dasharray: 60 100; stroke-dashoffset: -14; } 100% { stroke-dasharray: 6 100; stroke-dashoffset: -100; } }
+.up-stage .p-dots { display: inline-flex; gap: 5px; align-items: center; height: 16px; }
+.up-stage .p-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--fill); animation: p-dots calc(1.1s / var(--ui-speed, 1)) var(--e1) infinite; }
+.up-stage .p-dots i:nth-child(2) { animation-delay: .15s; }
+.up-stage .p-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes p-dots { 0%, 80%, 100% { opacity: .25; translate: 0 0; } 40% { opacity: 1; translate: 0 -4px; } }
+.up-stage .p-skel { display: block; flex: none; max-width: 100%; background: linear-gradient(100deg, var(--soft) 30%, var(--soft2) 50%, var(--soft) 70%); background-size: 300% 100%; animation: p-shim calc(1.5s / var(--ui-speed, 1)) linear infinite; }
+.up-stage [data-shimmer="false"] .p-skel { animation: none; }
+@keyframes p-shim { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
+.up-stage .p-sl { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.up-stage .p-sl__frame { position: relative; width: 340px; height: 240px; border-radius: 16px; overflow: hidden; background: #161618; box-shadow: inset 0 0 0 1px var(--hair); }
+.up-stage .p-sl__site { position: absolute; inset: 0; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
+.up-stage .p-sl__nav { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font: 700 13px/1 var(--font-sans); }
+.up-stage .p-sl__nav span { width: 34px; height: 6px; border-radius: 3px; background: var(--soft2); }
+.up-stage .p-sl__nav span:first-of-type { margin-left: auto; }
+.up-stage .p-sl__site h4 { margin: 0; font: 600 22px/1.1 var(--font-sans); letter-spacing: -.03em; }
+.up-stage .p-sl__site p { margin: 0; font: 400 12.5px/1.45 var(--font-sans); color: var(--ink2); max-width: 260px; }
+.up-stage .p-sl__tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: auto; }
+.up-stage .p-sl__tiles i { height: 44px; border-radius: 10px; background: var(--soft); }
+.up-stage .p-pre { position: absolute; inset: 0; z-index: 5; border-radius: inherit; display: flex; flex-direction: column; justify-content: space-between; padding: 18px; }
+.up-stage .p-pre.filled { background: var(--fill); color: var(--on); }
+.up-stage .p-pre.bordered { background: #0D0D0F; color: var(--ui-accent, var(--ink)); box-shadow: inset 0 0 0 var(--bw) var(--edge); }
+.up-stage .p-pre .p-ring { color: currentColor; }
+.up-stage .p-pre__mark { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.up-stage .p-pre__brand { font: 700 15px/1 var(--font-sans); letter-spacing: .02em; }
+.up-stage .p-pre__foot { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px 12px; }
+.up-stage .p-pre__count { display: flex; align-items: flex-start; font: 500 44px/.85 var(--font-sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.up-stage .p-pre__count sup { font-size: .32em; line-height: 1; letter-spacing: 0; margin-left: .15em; opacity: .7; }
+.up-stage .p-pre__msg { padding-bottom: 3px; font: 500 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; opacity: .65; }
+.up-stage .p-pre__bar { grid-column: 1 / -1; height: 2px; border-radius: 1px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+.up-stage .p-pre__bar i { display: block; height: 100%; background: currentColor; transform-origin: 0 50%; }
+.up-stage .p-sl__again { height: 36px; padding: 0 16px; font-size: 14px; }
+.up-stage .p-sl--set { width: 300px; gap: 22px; }
+.up-stage .p-sl__row { display: flex; align-items: center; gap: 22px; }
+.up-stage .p-sl__load { gap: 10px; min-width: 180px; }
+.up-stage .p-sl__load.filled .p-ring { color: var(--on); }
+.up-stage .p-sl__status { display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px; border-radius: var(--r); font: 500 13px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .p-sl__status.filled { background: var(--soft); }
+.up-stage .p-sl__status.bordered { box-shadow: inset 0 0 0 var(--bw) var(--hair); }
+.up-stage .p-skc { width: 300px; min-height: 238px; padding: 16px; border-radius: 18px; }
+.up-stage .p-skc.filled { background: var(--soft); }
+.up-stage .p-skc.bordered { box-shadow: inset 0 0 0 var(--bw) var(--edge); }
+.up-stage .p-skc__in { display: flex; flex-direction: column; gap: 14px; }
+.up-stage .p-skc__head { display: flex; align-items: center; gap: 12px; font: 600 14px/1.2 var(--font-sans); }
+.up-stage .p-skc__head small { display: block; font: 400 12px/1.4 var(--font-sans); color: var(--ink2); }
+.up-stage .p-skc__lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.up-stage .p-skc__av { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--fill); color: var(--on); font: 700 12px/1 var(--font-sans); }
+.up-stage .p-skc__img { height: 108px; border-radius: 12px; background: linear-gradient(135deg, #2a2a2e, #1b1b1e 60%), #222; box-shadow: inset 0 0 0 1px var(--hair); }
+.up-stage .p-skc p { margin: 0; font: 400 13.5px/1.45 var(--font-sans); color: var(--ink2); }`;
+/** Drop-in component. The "Copy as" look and the settings you chose on the page are baked in below;
+ *  pass `variant` ("filled" or "bordered") or `opts` (setting name -> value) to override them. */
+export default function SiteLoaderPageComponent({ variant = VARIANT, opts } = {}) {
+    const o = { ...OPTS, ...opts };
+    return (<div className="up-stage" style={optsToVars(o)}>
+      <style>{STYLES}</style>
+      <OptsCtx.Provider value={o}>
+        <VariantCtx.Provider value={variant}>
+          <SiteLoaderPage />
+        </VariantCtx.Provider>
+      </OptsCtx.Provider>
+    </div>);
+}
+const VARIANT = /*@VARIANT*/ null;
+const OPTS = /*@OPTS*/ {};

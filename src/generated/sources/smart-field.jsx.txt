@@ -1,0 +1,158 @@
+"use client";
+/**
+ * SmartFieldPage — copied from DUI.
+ * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
+ * The styles are inside the file, so there is nothing else to import.
+ */
+import { createContext, useContext, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+const VARIANTS = ["filled", "bordered"];
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const OptsCtx = createContext({});
+/** When set, Pair shows only this look (used by the copied code). */
+const VariantCtx = createContext(null);
+/** Shape and colour settings become CSS variables on the stage. */
+function optsToVars(o) {
+    const s = {};
+    if (o["Ends"] === "Rounded")
+        s["--ui-r"] = (typeof o["Corners"] === "number" && o["Corners"] < 28 ? o["Corners"] : 12) + "px";
+    else if (typeof o["Corners"] === "number" && o["Corners"] < 28)
+        s["--ui-r"] = o["Corners"] + "px";
+    if (typeof o["Height"] === "number" && o["Height"] !== 44)
+        s["--ui-h-md"] = Math.max(24, o["Height"]) + "px";
+    if (typeof o["Outline"] === "number" && o["Outline"] !== 1)
+        s["--ui-border"] = Math.min(6, o["Outline"]) + "px";
+    if (typeof o["Animation speed"] === "number")
+        s["--ui-speed"] = String(o["Animation speed"]);
+    if (o["Size"] === "S")
+        s["--ui-scale"] = "0.86";
+    else if (o["Size"] === "L")
+        s["--ui-scale"] = "1.16";
+    if (o["Colour"]) {
+        s["--ui-accent"] = String(o["Colour"]);
+        s["--ui-on"] = o["Colour"] === "#F5B800" ? "#1D1D1F" : "#FFFFFF";
+    }
+    if (o["Font"] && o["Font"] !== "Manrope" && o["Font"] !== "Your site's font")
+        s["--ui-font"] = `"${o["Font"]}", var(--font-sans)`;
+    return s;
+}
+/** Animation speed from the sidebar: 2 means twice as fast. Springs get stiffer, durations shorter. */
+function useSpeed() {
+    const v = Number(useContext(OptsCtx)["Animation speed"] ?? 1);
+    return v > 0 ? v : 1;
+}
+/** Page stages show the filled and the bordered look side by side, each under a small tag. */
+function Pair({ children, stack = false }) {
+    const only = useContext(VariantCtx);
+    if (only)
+        return <div className="d-pair d-pair--one"><div className="d-col" data-variant={only}>{children(only)}</div></div>;
+    return (<div className={`d-pair ${stack ? "d-pair--stack" : ""}`}>
+      {VARIANTS.map((v) => (<div key={v} className="d-col" data-variant={v}><span className="d-tag">{cap(v)}</span>{children(v)}</div>))}
+    </div>);
+}
+const TICK = "M3.5 8.5 6.5 11.5 12.5 4.5";
+function Field({ v, label, hint, kind }) {
+    const k = useSpeed();
+    const [val, setVal] = useState("");
+    const [st, setSt] = useState("idle");
+    const [focus, setFocus] = useState(false);
+    const t = useRef(undefined);
+    const focusRef = useRef(false);
+    const check = (s) => {
+        clearTimeout(t.current);
+        if (!s) {
+            setSt("idle");
+            return;
+        }
+        t.current = setTimeout(() => {
+            setSt("check");
+            t.current = setTimeout(() => {
+                const ok = kind === "email" ? /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(s) : /^[a-z0-9]{3,16}$/i.test(s) && s.toLowerCase() !== "admin";
+                setSt(ok ? "ok" : focusRef.current ? "idle" : "bad");
+            }, 520 / k);
+        }, 650 / k);
+    };
+    const msg = st === "bad" ? (kind === "email" ? "That doesn't look like an email address yet." : s2(val)) : st === "ok" ? (kind === "email" ? "Looks good." : `${val} is free.`) : hint;
+    function s2(s) { return s.toLowerCase() === "admin" ? "That name is taken. Try another." : "Use 3 to 16 letters or numbers."; }
+    return (<div className={`p-field ${v} ${st} ${focus ? "focus" : ""}`}>
+      <label className="p-field__label" htmlFor={`${v}-${kind}`}>{label}</label>
+      <motion.div className="p-field__box" animate={st === "bad" ? { x: [0, -6, 5, -3, 0] } : { x: 0 }} transition={{ duration: 0.36 / k }}>
+        <input id={`${v}-${kind}`} value={val} type={kind === "email" ? "email" : "text"} autoComplete="off" spellCheck={false} onChange={(e) => { setVal(e.target.value); check(e.target.value); }} onFocus={() => { focusRef.current = true; setFocus(true); }} onBlur={() => { focusRef.current = false; setFocus(false); check(val); }}/>
+        <span className="p-field__status" aria-hidden="true">
+          <AnimatePresence mode="wait">
+            {st === "check" && <motion.i key="s" className="p-spin" initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.5 }}/>}
+            {st === "ok" && <motion.svg key="o" viewBox="0 0 16 16" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }}><motion.path d={TICK} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}/></motion.svg>}
+            {st === "bad" && <motion.svg key="b" viewBox="0 0 16 16" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}><path d="M8 4.5v4.5M8 11.5h.01"/></motion.svg>}
+          </AnimatePresence>
+        </span>
+      </motion.div>
+      <AnimatePresence mode="wait" initial={false}><motion.p key={msg} className="p-field__msg" initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 3 }} transition={{ duration: 0.18 / k }}>{msg}</motion.p></AnimatePresence>
+    </div>);
+}
+function SmartFieldPage() { return <Pair>{(v) => (<div className="p-fields"><Field v={v} label="Email" hint="We only use it to send receipts." kind="email"/><Field v={v} label="Username" hint="3 to 16 letters or numbers." kind="user"/></div>)}</Pair>; }
+const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
+.up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage .d-pair { display: flex; gap: 56px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.up-stage .d-pair--stack { flex-direction: column; gap: 40px; }
+.up-stage .d-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.up-stage .d-tag { font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .d-col { transition: opacity .3s; }
+.up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
+  --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;
+  --e1: cubic-bezier(.2, .7, .2, 1); --bounce: cubic-bezier(.3, 1.35, .5, 1); --t: calc(.22s / var(--ui-speed, 1));
+  --r: var(--ui-r, 999px); --h: var(--ui-h-md, 44px); --bw: var(--ui-border, 1px);
+  color: var(--ink); font-family: var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .d-pair { gap: 64px 48px; align-items: flex-start; zoom: var(--ui-scale, 1); }
+.up-stage .d-pair--one { gap: 0; }
+.up-stage .d-col { gap: 16px; }
+.up-stage .d-tag { font: 500 12px/1 var(--font-sans); color: var(--ink2); letter-spacing: 0; }
+.up-stage .p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.up-stage .p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-stage button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.up-stage input { font: inherit; color: inherit; }
+.up-stage svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-stage .p-lit { position: relative; isolation: isolate; }
+.up-stage .p-lit::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: var(--hov, 0); transition: opacity .3s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * .55)), transparent 70%); mix-blend-mode: soft-light; }
+.up-stage .filled.p-lit::after { background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * 1.4)), transparent 70%); mix-blend-mode: overlay; }
+.up-stage .p-spin { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: p-spin .7s linear infinite; }
+@keyframes p-spin { to { rotate: 360deg; } }
+.up-stage .p-fields { display: flex; flex-direction: column; gap: 20px; }
+.up-stage .p-field { width: 460px; display: flex; flex-direction: column; gap: 6px; }
+.up-stage .p-field__label { padding: 0 16px; font: 500 14px/18px var(--ui-font, var(--font-sans)); }
+.up-stage .p-field__box { position: relative; display: flex; align-items: center; height: var(--h); border-radius: var(--r); overflow: hidden; transition: background-color var(--t) var(--e1), box-shadow var(--t) var(--e1); }
+.up-stage .p-field.filled .p-field__box { background: var(--soft); }
+.up-stage .p-field.filled.focus .p-field__box { background: var(--soft2); }
+.up-stage .p-field.bordered .p-field__box { box-shadow: inset 0 0 0 var(--bw) var(--edge); }
+.up-stage .p-field.bordered.focus .p-field__box { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.up-stage .p-field.bad .p-field__box { box-shadow: inset 0 0 0 1px rgb(229 72 77 / .7); }
+.up-stage .p-field__box input { position: relative; z-index: 1; flex: 1; min-width: 0; height: 100%; padding: 0 16px; border: 0; outline: none; background: transparent; font-size: 16px; }
+.up-stage .p-field__status { position: relative; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; margin-right: 14px; }
+.up-stage .p-field__status svg { width: 14px; height: 14px; stroke-width: 2.4; }
+.up-stage .p-field.bad .p-field__status { color: #E5484D; }
+.up-stage .p-field__status .p-spin { width: 10px; height: 10px; }
+.up-stage .p-field__msg { margin: 0; padding: 0 16px; min-height: 18px; font: 400 13px/18px var(--ui-font, var(--font-sans)); color: var(--ink2); }
+.up-stage .p-field.bad .p-field__msg { color: #FF8A8D; }
+@media (max-width: 809px) {
+  .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
+  .up-stage { grid-template-columns: minmax(0, 1fr); }
+  .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
+  .up-stage .p-field, .up-stage .p-fields { width: 100%; max-width: 460px; }
+}`;
+/** Drop-in component. The "Copy as" look and the settings you chose on the page are baked in below;
+ *  pass `variant` ("filled" or "bordered") or `opts` (setting name -> value) to override them. */
+export default function SmartFieldPageComponent({ variant = VARIANT, opts } = {}) {
+    const o = { ...OPTS, ...opts };
+    return (<div className="up-stage" style={optsToVars(o)}>
+      <style>{STYLES}</style>
+      <OptsCtx.Provider value={o}>
+        <VariantCtx.Provider value={variant}>
+          <SmartFieldPage />
+        </VariantCtx.Provider>
+      </OptsCtx.Provider>
+    </div>);
+}
+const VARIANT = /*@VARIANT*/ null;
+const OPTS = /*@OPTS*/ {};

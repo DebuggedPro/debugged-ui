@@ -207,7 +207,8 @@ const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -a
   .up-stage { grid-template-columns: minmax(0, 1fr); }
   .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
-}`;
+}
+.up-stage .p-sel__list { background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 24px 48px -16px rgb(0 0 0 / .3); }`;
 
 /** Drop-in component: the "Copy as" look and the settings you chose on the page are baked in below. */
 export default function DropdownSelectPageComponent() {

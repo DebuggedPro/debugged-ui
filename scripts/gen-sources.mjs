@@ -12,7 +12,12 @@ const demoDir = path.join(root, "src/components/demos");
 const outDir = path.join(root, "src/generated/sources");
 fs.mkdirSync(outDir, { recursive: true });
 
-const FILES = ["shared.tsx", "page-controls.tsx", "page-overlays.tsx", "page-media.tsx", "page-patterns.tsx"];
+const tplDir = path.join(root, "src/components/templates");
+const tplOutDir = path.join(root, "src/generated/templates");
+fs.mkdirSync(tplOutDir, { recursive: true });
+const FILES = ["shared.tsx", "page-controls.tsx", "page-overlays.tsx", "page-media.tsx", "page-patterns.tsx"].map((f) => path.join(demoDir, f));
+// dashboard templates: shell, model, theme and every industry's data
+const TPL_FILES = ["model.tsx", "theme.tsx", "look.tsx", "sop.tsx", "data-ops.tsx", "data-field.tsx"].map((f) => path.join(tplDir, f));
 const decls = new Map(); // name -> { file, order, text, idents:Set }
 const imports = new Map(); // imported name -> module
 let order = 0;
@@ -31,8 +36,8 @@ function identsOf(node) {
   return s;
 }
 
-for (const f of FILES) {
-  const src = fs.readFileSync(path.join(demoDir, f), "utf8");
+for (const f of [...FILES, ...TPL_FILES]) {
+  const src = fs.readFileSync(f, "utf8");
   const sf = ts.createSourceFile(f, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   for (const st of sf.statements) {
     if (ts.isImportDeclaration(st)) {
@@ -67,9 +72,11 @@ const pairCss = postcss.parse(fs.readFileSync(path.join(demoDir, "demos.css"), "
 const css = postcss.root();
 pairCss.each((n) => { if (n.type === "rule" && /^\.d-(pair|col|tag)\b/.test(n.selector)) css.append(n.clone({ selector: n.selectors.map((x) => ".up-stage " + x).join(", ") })); });
 postcss.parse(fs.readFileSync(path.join(demoDir, "page.css"), "utf8")).each((n) => css.append(n.clone()));
+postcss.parse(fs.readFileSync(path.join(tplDir, "templates.css"), "utf8")).each((n) => css.append(n.clone()));
 const classRe = /\.((?:p|d)-[A-Za-z0-9_-]+)/g;
 
 function cssFor(used) {
+  // a rule is kept when every p-/d- class in it is used; ":root[data-tpl-*]" prefixes are fine
   const out = postcss.root();
   const keep = (rule) => {
     const sel = rule.selector;
@@ -154,3 +161,58 @@ const OPTS: Opts = /*@OPTS*/{};
   count++;
 }
 console.log(`gen-sources: wrote ${count} component sources to src/generated/sources`);
+
+// ---------- Dashboard templates: one self-contained file per industry ----------
+function bundle(roots) {
+  const need = new Set(); const stack = [...roots];
+  while (stack.length) {
+    const n = stack.pop(); if (need.has(n) || !decls.has(n)) continue;
+    need.add(n); for (const i of decls.get(n).idents) if (decls.has(i) && !need.has(i)) stack.push(i);
+  }
+  const recs = [...new Set([...need].map((n) => decls.get(n)))].sort((a, b) => a.order - b.order);
+  const body = recs.map((r) => r.text.trim()).join("\n\n");
+  const usedIdents = new Set(recs.flatMap((r) => [...r.idents]));
+  const byMod = {};
+  for (const [name, info] of imports) if (usedIdents.has(name)) (byMod[info.mod] ??= []).push(info.typeOnly ? `type ${name}` : name);
+  const importLines = Object.entries(byMod).map(([m, ns]) => `import { ${[...new Set(ns)].sort().join(", ")} } from "${m}";`).join("\n");
+  const used = new Set([...body.matchAll(/\b((?:p|d)-[A-Za-z0-9_-]+)/g)].map((m) => m[1]));
+  ["p-tpl", "p-sr", "p-spin", "p-lit"].forEach((c) => used.add(c));
+  return { body, importLines, used };
+}
+const TPL_BASE = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.up-stage, .up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage.p-tpl { min-height: 100vh; }`;
+let tcount = 0;
+for (const [name, rec] of decls) {
+  if (!name.startsWith("TPL_") || !TPL_FILES.includes(rec.file)) continue;
+  const m = rec.text.match(/slug: "([a-z0-9-]+)"/); if (!m || !/: TplIndustry = /.test(rec.text)) continue;
+  const slug = m[1];
+  const { body, importLines, used } = bundle(["SopDashboard", name]);
+  const styles = `${TPL_BASE}\n${cssFor(used)}`.replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+  const comp = slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("").replace(/[^A-Za-z0-9]/g, "") + "Dashboard";
+  const file = `"use client";
+/**
+ * ${comp}: a daily SOP dashboard template, copied from DUI.
+ * Paste this into a React component file and render it on a full page. It needs react and framer-motion (npm i framer-motion).
+ * Styles are inside the file. To use your own data, edit ${name} below (see the TplIndustry type for every field).
+ * Appearance (Light, Dark or System, colour theme, accent, density, corners) is saved in localStorage under "dui:tpl-look".
+ */
+${importLines}
+
+${body}
+
+const STYLES = \`${styles}\`;
+
+export default function ${comp}() {
+  return (
+    <div className="up-stage p-tpl">
+      <style>{STYLES}</style>
+      <SopDashboard t={${name}} />
+    </div>
+  );
+}
+`;
+  fs.writeFileSync(path.join(tplOutDir, `${slug}.tsx.txt`), file);
+  tcount++;
+}
+console.log(`gen-sources: wrote ${tcount} template sources to src/generated/templates`);

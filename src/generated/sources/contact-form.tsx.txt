@@ -372,7 +372,8 @@ const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -a
 .up-stage .p-block__p { margin: -6px 0 0; font: 400 14px/1.45 var(--ui-font, var(--font-sans)); color: var(--ink2); }
 .up-stage .p-block .p-field,
 .up-stage .p-block .p-sel { width: 100%; }
-.up-stage .p-block .p-ab { width: 100%; }`;
+.up-stage .p-block .p-ab { width: 100%; }
+.up-stage .p-sel__list { background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 24px 48px -16px rgb(0 0 0 / .3); }`;
 
 /** Drop-in component: the "Copy as" look and the settings you chose on the page are baked in below. */
 export default function ContactFormPageComponent() {

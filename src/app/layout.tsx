@@ -16,7 +16,7 @@ export const viewport: Viewport = { themeColor: "#0A0A0B" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-up-theme="dark" className={`${manrope.variable} ${geistMono.variable}`}>
+    <html lang="en" data-up-theme="dark" suppressHydrationWarning className={`${manrope.variable} ${geistMono.variable}`}>
       <body>
         <WaitlistProvider>{children}</WaitlistProvider>
       </body>

@@ -192,7 +192,7 @@ export function WavePreloaderPage() {
 }
 
 /* ================= Web Loader: dots roam, strings stretch between near neighbours ================= */
-function Web({ v }: { v: Variant }) {
+export function Web({ v }: { v: Variant }) {
   const colour = useOpt("Colour", ""), size = useOpt("Loader size", 200), dotS = useOpt("Dot size", 1), thick = useOpt("String thickness", 1), alpha = useOpt("String opacity", 0.5);
   const speed = useOpt("Animation speed", 2.2), rnd = useOpt("Randomness", 1), mov = useOpt("Movement", 1.2);
   const tension = useOpt("Tension", 1), elastic = useOpt("Elasticity", 1), stiff = useOpt("Stiffness", 1), damp = useOpt("Damping", 1);

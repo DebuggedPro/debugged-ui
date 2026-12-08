@@ -144,7 +144,7 @@ export function SwitchPage() {
 }
 
 /* ================= Hold to confirm ================= */
-function Hold({ v }: { v: Variant }) {
+export function Hold({ v }: { v: Variant }) {
   const holdMs = useOpt("How long to hold", 1200), drain = useOpt("How fast it drains", 5), wave = useOpt("Wave on the liquid", 7), light = useOpt("Light that follows the cursor", 0.35);
   const rest = useOpt("Wording at rest", "Hold to delete"), doneT = useOpt("Wording when done", "Deleted");
   const k = useSpeed();
@@ -367,7 +367,7 @@ export function Checks({ v, allLabel }: { v: Variant; allLabel?: string }) {
 export function CheckboxRadioPage() { return <Pair>{(v) => <Checks v={v} />}</Pair>; }
 
 /* ================= Dropdown select ================= */
-export function Select({ v, initial, label: labelProp, options }: { v: Variant; initial: number; label?: string; options?: string }) {
+export function Select({ v, initial, label: labelProp, options, onPick }: { v: Variant; initial: number; label?: string; options?: string; onPick?: (i: number) => void }) {
   const optLabel = useOpt("Label", "Country"), optList = useOpt("Options, one per line. Add a hint after |", "India|+91\nUnited States|+1\nUnited Kingdom|+44\nGermany|+49\nJapan|+81\nBrazil|+55\nCanada|+1\nAustralia|+61\nSingapore|+65");
   const label = labelProp ?? optLabel;
   const opts = lines(options ?? optList);
@@ -388,7 +388,7 @@ export function Select({ v, initial, label: labelProp, options }: { v: Variant; 
     <div className={`p-sel ${v}`} ref={ref}>
       <span className="p-sel__label" id={lid}>{label}</span>
       <button type="button" className="p-sel__trigger" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={lid} onClick={() => { setOpen(!open); setHi(i); }}
-        onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); if (!open) setOpen(true); else setHi((h) => Math.min(opts.length - 1, h + 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); } if (e.key === "Enter" && open) { e.preventDefault(); setI(hi); setOpen(false); } if (e.key === "Escape") setOpen(false); }}>
+        onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); if (!open) setOpen(true); else setHi((h) => Math.min(opts.length - 1, h + 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); } if (e.key === "Enter" && open) { e.preventDefault(); setI(hi); onPick?.(hi); setOpen(false); } if (e.key === "Escape") setOpen(false); }}>
         <span className="p-sel__value">{opts[i]?.[0]}</span>
         <motion.svg viewBox="0 0 16 16" aria-hidden="true" animate={{ rotate: open ? 180 : 0 }} transition={fast({ type: "spring" as const, stiffness: 500, damping: 30 }, k)}><path d="M4 6l4 4 4-4" /></motion.svg>
       </button>
@@ -401,7 +401,7 @@ export function Select({ v, initial, label: labelProp, options }: { v: Variant; 
             onPointerLeave={() => { nudge.set(0); setHi(i); }}>
             {span && <motion.span className="p-sel__mark" style={{ y: my, height: mh }} aria-hidden="true" />}
             {opts.map(([o, hint], kk) => (
-              <li key={o + kk} role="option" aria-selected={i === kk} className={hi === kk ? "hi" : ""} onPointerEnter={() => setHi(kk)} onClick={() => { setI(kk); setOpen(false); }}>
+              <li key={o + kk} role="option" aria-selected={i === kk} className={hi === kk ? "hi" : ""} onPointerEnter={() => setHi(kk)} onClick={() => { setI(kk); onPick?.(kk); setOpen(false); }}>
                 <span>{o}</span>{hint && <small>{hint}</small>}{i === kk ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d={TICK} /></svg> : <i className="p-sel__nocheck" />}
               </li>
             ))}
@@ -504,7 +504,7 @@ const TIP_ICONS: Record<string, React.ReactNode> = {
   more: <path d="M8 3.5v9M3.5 8h9" />,
 };
 const tipIcon = (name: string) => { const n = name.toLowerCase(); return TIP_ICONS[Object.keys(TIP_ICONS).find((k) => n.includes(k)) ?? "more"]; };
-function Toolbar({ v }: { v: Variant }) {
+export function Toolbar({ v }: { v: Variant }) {
   const items = lines(useOpt("Buttons, one per line. Add a shortcut after |", "Bold|⌘B\nItalic|⌘I\nAdd a link|⌘K\nBulleted list\nInsert an image\nMore options"));
   const wait = useOpt("Wait before it shows", 450), glide = useFlag("Glide between buttons"), gap = useOpt("Gap to the button", 8);
   const k = useSpeed();
@@ -537,8 +537,8 @@ function Toolbar({ v }: { v: Variant }) {
 export function TooltipPage() { return <Pair>{(v) => <Toolbar v={v} />}</Pair>; }
 
 /* ================= Popover ================= */
-function Pop({ v }: { v: Variant }) {
-  const btn = useOpt("Button", "Share"), title = useOpt("Title", "Share this page"), words = useOpt("Words", "Anyone with the link can view it.");
+export function Pop({ v }: { v: Variant }) {
+  const btn = useOpt("Button", "Share"), title = useOpt("Title", "Share this page"), words = useOpt("Words", "Anyone with the link can view it."), link = useOpt("Link", "debugged.ui/c/popover");
   const liquid = useOpt("How liquid the opening is", 0.6), gap = useOpt("Gap to the button", 12);
   const k = useSpeed();
   const [open, setOpen] = useState<null | "share" | "more">(null);
@@ -562,7 +562,7 @@ function Pop({ v }: { v: Variant }) {
           <motion.div key={open} className={`p-pop__panel ${open}`} role="dialog" aria-label={open === "share" ? title : "More actions"} style={{ top: `calc(100% + ${gap}px)`, originY: 0, originX: open === "more" ? 0.85 : 0.2 }}
             initial={{ opacity: 0, scaleY: 0.25, scaleX: 0.55, y: -12, borderRadius: 30 }} animate={{ opacity: 1, scaleY: 1, scaleX: 1, y: 0, borderRadius: 20 }} exit={{ opacity: 0, scaleY: 0.4, scaleX: 0.7, y: -8 }} transition={sp}>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.08 / k, duration: 0.2 / k }}>
-              {open === "share" ? (<><b>{title}</b><p>{words}</p><div className="p-pop__link"><span>debugged.ui/c/popover</span><button type="button" onClick={() => { setCopied(true); setTimeout(() => setCopied(false), 1400); }}>{copied ? "Copied" : "Copy"}</button></div></>)
+              {open === "share" ? (<><b>{title}</b><p>{words}</p><div className="p-pop__link"><span>{link}</span><button type="button" onClick={() => { setCopied(true); setTimeout(() => setCopied(false), 1400); }}>{copied ? "Copied" : "Copy"}</button></div></>)
                 : (<><button type="button" className="p-pop__item">Rename</button><button type="button" className="p-pop__item">Duplicate</button><button type="button" className="p-pop__item danger">Delete</button></>)}
             </motion.div>
           </motion.div>

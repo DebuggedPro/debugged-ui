@@ -7,17 +7,19 @@ const E1 = [0.2, 0.7, 0.2, 1] as const;
 const TICK = "M3.5 8.5 6.5 11.5 12.5 4.5";
 
 /* ================= Dialog: the button grows into the dialog ================= */
-function Dlg({ v, label, title, body, ok, cancel }: { v: Variant; label: string; title: string; body: string; ok: string; cancel: string }) {
+export function Dlg({ v, label, title, body, ok, cancel, onOk }: { v: Variant; label: string; title: string; body: string; ok: string; cancel: string; onOk?: () => void }) {
   const liquid = useOpt("How liquid the opening is", 0.6), settle = useOpt("How quickly it settles", 1);
   const k = useSpeed() * settle;
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   // where the button sits inside the stage, and where the dialog ends up (the middle of the stage)
-  const [geo, setGeo] = useState({ x: 0, y: 0, w: 120, h: 44, sw: 800, sh: 600 });
+  const [geo, setGeo] = useState({ x: 0, y: 0, w: 120, h: 44, sw: 800, sh: 600, cy: 300 });
   useEffect(() => { if (!open) return; const kd = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false); addEventListener("keydown", kd); return () => removeEventListener("keydown", kd); }, [open]);
   const go = () => {
     const b = btn.current, st = b?.closest<HTMLElement>(".up-stage");
-    if (b && st) { const r = b.getBoundingClientRect(), s = st.getBoundingClientRect(); setGeo({ x: r.left - s.left, y: r.top - s.top + r.height / 2, w: r.width, h: r.height, sw: s.width, sh: s.height }); }
+    if (b && st) { const r = b.getBoundingClientRect(), s = st.getBoundingClientRect(); // on a stage taller than the window, open in the middle of the part you can see
+      const cy = s.height > innerHeight ? (Math.max(0, -s.top) + Math.min(s.height, innerHeight - s.top)) / 2 : s.height / 2;
+      setGeo({ x: r.left - s.left, y: r.top - s.top + r.height / 2, w: r.width, h: r.height, sw: s.width, sh: s.height, cy }); }
     setOpen(true);
   };
   const sp = fast({ type: "spring" as const, stiffness: 700, damping: 40 - liquid * 18, mass: 0.75 }, k);
@@ -32,7 +34,7 @@ function Dlg({ v, label, title, body, ok, cancel }: { v: Variant; label: string;
             <motion.div className="p-dlg__scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 / k }} onClick={() => setOpen(false)} />
             <motion.div role="alertdialog" aria-modal="true" aria-label={title} className={`p-dlg ${v}`}
               initial={{ left: geo.x, top: geo.y, width: geo.w, height: geo.h, borderRadius: geo.h / 2, backgroundColor: fillCol }}
-              animate={{ left: (geo.sw - W) / 2, top: geo.sh / 2, width: W, height: "auto", borderRadius: 28, backgroundColor: "#000000", transition: { ...sp, backgroundColor: { delay: 0.04 / k, duration: 0.22 / k } } }}
+              animate={{ left: (geo.sw - W) / 2, top: geo.cy, width: W, height: "auto", borderRadius: 28, backgroundColor: "#000000", transition: { ...sp, backgroundColor: { delay: 0.04 / k, duration: 0.22 / k } } }}
               exit={{ left: geo.x, top: geo.y, width: geo.w, height: geo.h, borderRadius: geo.h / 2, opacity: [1, 1, 0], transition: { ...sp, opacity: { duration: 0.3 / k, times: [0, 0.7, 1] } } }}
               transition={sp}>
               <motion.span className="p-dlg__ink" style={{ background: fillCol }} initial={{ opacity: 1 }} animate={{ opacity: 0, transition: { delay: 0.04 / k, duration: 0.2 / k, ease: "easeOut" } }} exit={{ opacity: 1, transition: { duration: 0.14 / k } }} aria-hidden="true" />
@@ -40,7 +42,7 @@ function Dlg({ v, label, title, body, ok, cancel }: { v: Variant; label: string;
                 <h3>{title}</h3><p>{body}</p>
                 <div className="p-dlg__acts">
                   <button type="button" className="p-dlg__b soft" onClick={() => setOpen(false)}>{cancel}</button>
-                  <button type="button" className="p-dlg__b main" onClick={() => setOpen(false)} autoFocus>{ok}</button>
+                  <button type="button" className="p-dlg__b main" onClick={() => { onOk?.(); setOpen(false); }} autoFocus>{ok}</button>
                 </div>
               </motion.div>
             </motion.div>

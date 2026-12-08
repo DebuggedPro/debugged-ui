@@ -71,7 +71,7 @@ function Pair({ children, stack = false }: { children: (v: Variant) => React.Rea
 
 /* ================= Popover ================= */
 function Pop({ v }: { v: Variant }) {
-  const btn = useOpt("Button", "Share"), title = useOpt("Title", "Share this page"), words = useOpt("Words", "Anyone with the link can view it.");
+  const btn = useOpt("Button", "Share"), title = useOpt("Title", "Share this page"), words = useOpt("Words", "Anyone with the link can view it."), link = useOpt("Link", "debugged.ui/c/popover");
   const liquid = useOpt("How liquid the opening is", 0.6), gap = useOpt("Gap to the button", 12);
   const k = useSpeed();
   const [open, setOpen] = useState<null | "share" | "more">(null);
@@ -95,7 +95,7 @@ function Pop({ v }: { v: Variant }) {
           <motion.div key={open} className={`p-pop__panel ${open}`} role="dialog" aria-label={open === "share" ? title : "More actions"} style={{ top: `calc(100% + ${gap}px)`, originY: 0, originX: open === "more" ? 0.85 : 0.2 }}
             initial={{ opacity: 0, scaleY: 0.25, scaleX: 0.55, y: -12, borderRadius: 30 }} animate={{ opacity: 1, scaleY: 1, scaleX: 1, y: 0, borderRadius: 20 }} exit={{ opacity: 0, scaleY: 0.4, scaleX: 0.7, y: -8 }} transition={sp}>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.08 / k, duration: 0.2 / k }}>
-              {open === "share" ? (<><b>{title}</b><p>{words}</p><div className="p-pop__link"><span>debugged.ui/c/popover</span><button type="button" onClick={() => { setCopied(true); setTimeout(() => setCopied(false), 1400); }}>{copied ? "Copied" : "Copy"}</button></div></>)
+              {open === "share" ? (<><b>{title}</b><p>{words}</p><div className="p-pop__link"><span>{link}</span><button type="button" onClick={() => { setCopied(true); setTimeout(() => setCopied(false), 1400); }}>{copied ? "Copied" : "Copy"}</button></div></>)
                 : (<><button type="button" className="p-pop__item">Rename</button><button type="button" className="p-pop__item">Duplicate</button><button type="button" className="p-pop__item danger">Delete</button></>)}
             </motion.div>
           </motion.div>

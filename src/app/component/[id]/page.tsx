@@ -11,7 +11,7 @@ export const dynamicParams = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const item = byId((await params).id);
-  return item ? { title: `${item.name} · Debugged UI`, description: item.summary } : {};
+  return item ? { title: `${item.name} · DUI`, description: item.summary } : {};
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

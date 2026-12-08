@@ -1,6 +1,6 @@
 "use client";
 /**
- * ListFiltersPage — copied from Debugged UI.
+ * ListFiltersPage — copied from DUI.
  * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
  * The styles are inside the file, so there is nothing else to import.
  */

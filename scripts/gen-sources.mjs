@@ -122,7 +122,7 @@ for (const [id, exp] of Object.entries(MAP)) {
   const usesMedia = /\/media\/|\/glass\//.test(body);
   const file = `"use client";
 /**
- * ${exp} — copied from Debugged UI.
+ * ${exp} — copied from DUI.
  * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
  * The styles are inside the file, so there is nothing else to import.${usesMedia ? "\n * The pictures load from /media and /glass: put your own images there or change the paths." : ""}
  */

@@ -1,4 +1,4 @@
-# Debugged UI
+# DUI
 
 Interfaces you can feel. A component library for websites and admin screens, built with shaders, springs, and physics. Copy a component and ship it.
 
@@ -80,7 +80,7 @@ Shape and colour settings become CSS variables on the stage. The rest are read b
 - **Widgets** (`Hero.tsx`): spring physics run in rAF, with pointer drag and a gravity toggle. On phones they sit in a 2-column grid.
 - **Scroll hand-over**: the hero is sticky inside a wrapper of height H + 0.7·VH. As you scroll, it fades, scales by `1 − 0.04e`, and moves up 28px. The library rises 56px as it fades in, and the nav turns frosted (`upn--solid`).
 - **Fire call to action** (`FireButton.tsx`): a canvas particle system behind the button on hover, with an optional crackle sound through WebAudio.
-- **Logo**: a DUI monogram. On hover the dot bounces and the word writes on with the `upl-dot`, `upl-wave`, and `upl-write` keyframes.
+- **Logo**: the DUI monogram only. On hover the dot bounces and the letters flex with the `upl-dot` and `upl-wave` keyframes.
 - **Cards, chips, buttons**: CSS transitions on the `--up-ease` curve, `cubic-bezier(.3,1.35,.5,1)`.
 - **Waitlist modal and component demos**: Framer Motion springs and `layoutId` markers (tabs, segmented control, radio, command menu). The Liquid Gallery uses SVG feTurbulence and feDisplacementMap. Fire Cursor, Wave Preloader, and Web Loader use canvas.
 

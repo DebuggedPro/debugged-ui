@@ -7,10 +7,10 @@ const manrope = Manrope({ subsets: ["latin"], weight: ["200", "400", "500", "600
 const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
-  title: "Debugged UI: Interfaces you can feel",
+  title: "DUI: Interfaces you can feel",
   description: "Components built on shaders, springs and physics. Copy the code. Ship the feeling.",
   icons: { icon: "/brand/favicon.png", apple: "/brand/og.png" },
-  openGraph: { title: "Debugged UI: Interfaces you can feel", description: "Components built on shaders, springs and physics. Copy the code. Ship the feeling." },
+  openGraph: { title: "DUI: Interfaces you can feel", description: "Components built on shaders, springs and physics. Copy the code. Ship the feeling." },
 };
 export const viewport: Viewport = { themeColor: "#0A0A0B" };
 

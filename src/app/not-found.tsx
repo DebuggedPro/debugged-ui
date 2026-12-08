@@ -9,7 +9,7 @@ export default function NotFound() {
         <div className="nf-box">
           <b>This page was not found</b>
           <span>The link may be old, or the page has moved.</span>
-          <Link className="nf-btn" href="/">Back to Debugged UI</Link>
+          <Link className="nf-btn" href="/">Back to DUI</Link>
         </div>
       </div>
     </>

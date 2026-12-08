@@ -23,6 +23,9 @@ npm run lint
 | `/` | Home: sticky hero with the WebGL dot field, spring widgets, the fire call to action, then the component library. Search with the `/` key, filter by category, like and share a card. |
 | `/component` | An unknown component shows “That component was not found”. `?c=<id>` redirects to `/component/<id>`. |
 | `/component/<id>` | A live stage, the settings sidebar, Copy as Filled or Bordered, and Copy code. Keyboard shortcuts: C, R, and S. |
+| `/templates` | Daily SOP dashboard templates for 21 industries, with a preview card for each. |
+| `/templates/<slug>` | A live dashboard with Appearance settings (Light, Dark or System, colour themes, accent, density, corners) and Copy code. |
+| `/docs` | Docs for the loaders, the templates, the SOP data model and the themes. |
 | any other path | A custom 404 page. |
 | (overlay) | The “Get early access” waitlist, opened from the nav and the call-to-action buttons. |
 
@@ -35,6 +38,7 @@ npm run lint
 | `/component/magnetic-smear` | Magnetic Smear | Effects |
 | `/component/fire-cursor` | Fire Cursor | Effects |
 | `/component/web-loader` | Web Loader | Feedback |
+| `/component/site-loader` | Site Loader (full-screen preloader, spinners, skeletons) | Feedback |
 | `/component/glass-tab-bar` | Glass Tab Bar | Navigation |
 | `/component/smart-field` | Smart Field | Forms |
 | `/component/carousel` | Carousel | Navigation |
@@ -73,6 +77,12 @@ Sign in, contact, invite, checkout, verify, filters, plans, buy box, and account
 `npm run gen` (also run automatically before `dev` and `build`) reads the page components in `src/components/demos/page-*.tsx` plus `page.css`, and writes one self-contained TSX file per component to `src/generated/sources/<id>.tsx.txt`. Copy code fills in the chosen look (Filled or Bordered) and every sidebar setting you changed. The copied file needs only `react` and `framer-motion`.
 
 Shape and colour settings become CSS variables on the stage. The rest are read by the components through a settings context.
+
+## Templates and docs
+
+`/templates` has a daily SOP dashboard for each of 21 industries: SaaS / IT ops, e-commerce, retail, restaurant, hotel, healthcare clinic, pharmacy, manufacturing, logistics / fleet, warehouse, construction, real estate, fintech / banking, school, HR, CRM / sales, marketing agency, gym, salon / spa, auto dealership and agriculture. They share one shell (`src/components/templates/sop.tsx`) built from DUI components, so each industry is only data (`data-ops.tsx`, `data-field.tsx`, typed by `model.tsx`). Appearance settings are CSS variables applied before the first paint (`theme.tsx`, `look.tsx`). `npm run gen` also writes one copy-paste file per template to `src/generated/templates/<slug>.tsx.txt`.
+
+Read the full guide at [`/docs`](src/app/docs/page.tsx): Site Loader props and usage, the templates and their data model, adding or customising an industry, the theme tokens and adding a theme, and how to copy a template.
 
 ## How the animations are built
 

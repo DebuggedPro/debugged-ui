@@ -5,7 +5,7 @@
  * Styles are inside the file. To use your own data, edit TPL_RESTAURANT below (see the TplIndustry type for every field).
  * Appearance (Light, Dark or System, colour theme, accent, density, corners) is saved in localStorage under "dui:tpl-look".
  */
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, type CSSProperties, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 
 const VARIANTS = ["filled", "bordered"] as const;
@@ -514,6 +514,29 @@ function Preloader({ v, pct, brand, messages, mark }: { v: Variant; pct: number;
   );
 }
 
+type Pen = CanvasRenderingContext2D & { letterSpacing: string };
+
+let SANS = "Manrope, system-ui, sans-serif";
+
+let MONO = '"Geist Mono", ui-monospace, monospace';
+
+function ink(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string, o: { track?: string; align?: CanvasTextAlign; alpha?: number } = {}) {
+  ctx.save();
+  ctx.font = font;
+  (ctx as Pen).letterSpacing = o.track || "0px";
+  ctx.fillStyle = color;
+  ctx.textAlign = o.align || "left";
+  ctx.globalAlpha = o.alpha ?? 1;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function footer(ctx: CanvasRenderingContext2D, kind: string, name: string, year: string, color: string, y = 756) {
+  ink(ctx, kind.toUpperCase(), 40, y - 62, `500 17px ${MONO}`, color, { track: "2.5px", alpha: 0.6 });
+  ink(ctx, year, 560, y - 62, `500 17px ${MONO}`, color, { track: "2.5px", alpha: 0.6, align: "right" });
+  ink(ctx, name, 38, y, `700 54px ${SANS}`, color, { track: "-2.4px" });
+}
+
 /* Typed data model for the daily SOP dashboard templates, plus small parsers so each
    industry can be written as short, readable "a | b | c" lines. */
 
@@ -549,8 +572,8 @@ interface TplChart { title: string; unit: string; labels: string[]; today: numbe
 
 interface TplIndustry {
   slug: string; name: string; blurb: string; icon: string; accent: string;
-  /** Default layout: the Xyroo board, or the dark Focus daily plan. The Appearance setting can override it. */
-  layout?: "xyroo" | "focus";
+  /** Default layout. Appearance can switch any template to another one. */
+  layout?: "xyroo" | "focus" | "ledger" | "queue" | "board" | "book";
   org: string; site: string; sites: string[]; role: string; team: number; now: string; focus: string;
   nav: string[]; kpis: TplKpi[]; routines: TplRoutine[]; tasks: TplTask[]; checks: TplCheck[];
   alerts: TplAlert[]; notes: TplNote[]; feed: TplFeed[]; table: TplTable; chart: TplChart;
@@ -609,7 +632,7 @@ function tChart(title: string, unit: string, labels: string, today: string, ref:
    Plain module (no "use client") so server pages can inline TPL_LOOK_SCRIPT. To add a theme, add a row to TPL_THEMES. */
 type TplMode = "Light" | "Dark" | "System";
 
-type TplLayout = "Auto" | "Xyroo" | "Focus";
+type TplLayout = "Auto" | "Xyroo" | "Focus" | "Ledger" | "Queue" | "Board" | "Book";
 
 interface TplLook { layout: TplLayout; mode: TplMode; theme: string; accent: string; density: "Comfortable" | "Compact"; radius: "Round" | "Soft" | "Sharp" }
 
@@ -1008,7 +1031,7 @@ function TplFeedCard({ t }: { t: TplIndustry }) {
 
 /* ---------- Settings drawer: Appearance (mode, theme, accent, density, corners) and shift preferences ---------- */
 function TplSettings({ t, look, setLook, onClose }: { t: TplIndustry; look: TplLook; setLook: (p: Partial<TplLook>) => void; onClose: () => void }) {
-  const layouts = ["Auto", "Xyroo", "Focus"] as const;
+  const layouts = ["Auto", "Xyroo", "Focus", "Ledger", "Queue", "Board", "Book"] as const;
   const modes = ["Light", "Dark", "System"] as const, dens = ["Comfortable", "Compact"] as const, rads = ["Round", "Soft", "Sharp"] as const;
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
   return (
@@ -1018,7 +1041,7 @@ function TplSettings({ t, look, setLook, onClose }: { t: TplIndustry; look: TplL
         <header><h3>Settings</h3><button type="button" className="p-tpl-iconbtn" aria-label="Close settings" onClick={onClose}><TplIcon n="close" /></button></header>
         <section>
           <h4>Appearance</h4>
-          <div className="p-tpl-field"><span>Layout</span><Seg v="filled" choices={[...layouts]} initial={layouts.indexOf(look.layout)} onPick={(i) => setLook({ layout: layouts[i] })} /><small>Auto uses this template&apos;s default ({t.layout === "focus" ? "Focus" : "Xyroo"}).</small></div>
+          <div className="p-tpl-field"><span>Layout</span><Seg v="filled" choices={[...layouts]} initial={layouts.indexOf(look.layout)} onPick={(i) => setLook({ layout: layouts[i] })} /><small>Auto opens this template as {(t.layout ?? "xyroo").replace(/^./, (c) => c.toUpperCase())}.</small></div>
           <div className="p-tpl-field"><span>Theme mode</span><Seg v="filled" choices={[...modes]} initial={modes.indexOf(look.mode)} onPick={(i) => setLook({ mode: modes[i] })} /></div>
           <div className="p-tpl-field"><span>Colour theme</span>
             <div className="p-tpl-themes" role="radiogroup" aria-label="Colour theme">
@@ -1063,6 +1086,8 @@ function TplSkeleton() {
   );
 }
 
+const tplFrameOf = (layout: TplLook["layout"], t: TplIndustry) => (layout === "Auto" ? t.layout ?? "xyroo" : layout.toLowerCase()) as NonNullable<TplIndustry["layout"]>;
+
 /** The whole dashboard for one industry. */
 function SopDashboard({ t }: { t: TplIndustry }) {
   const [look, setLook] = useTplLook();
@@ -1077,7 +1102,7 @@ function SopDashboard({ t }: { t: TplIndustry }) {
   const [results, setResults] = useState<Record<string, TplCheckResult>>(() => Object.fromEntries(t.checks.map((c) => [c.id, c.result])));
   const [acked, setAcked] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState<TplNote[]>(t.notes);
-  useEffect(() => { const id = setTimeout(() => setLoading(false), 700); return () => clearTimeout(id); }, []);
+  useEffect(() => { if (document.documentElement.dataset.shot === "1") { setLoading(false); return; } const id = setTimeout(() => setLoading(false), 700); return () => clearTimeout(id); }, []);
   const toggle = (id: string) => setDone((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const ack = (id: string | "all") => setAcked((s) => new Set(id === "all" ? t.alerts.map((a) => a.id) : [...s, id]));
   const alerts = t.alerts.filter((a) => !acked.has(a.id));
@@ -1086,17 +1111,26 @@ function SopDashboard({ t }: { t: TplIndustry }) {
   const team = [...new Set([...steps.map((s) => s.owner), ...t.tasks.map((k) => k.owner)])];
   const addNote = (text: string) => setNotes((n) => [{ from: TPL_USER, shift: t.role, time: t.now, text }, ...n]);
   const settingsEl = <AnimatePresence>{settings && <TplSettings t={t} look={look} setLook={setLook} onClose={() => setSettings(false)} />}</AnimatePresence>;
-  if (look.layout === "Focus" || (look.layout === "Auto" && t.layout === "focus")) {
+  const accent = look.accent || t.accent;
+  const paint = { "--accent": accent, "--t-accent": accent } as React.CSSProperties;
+  const frame = tplFrameOf(look.layout, t);
+  const setTaskStatus = (id: string, st: TplTaskStatus) => setTasks((x) => x.map((k) => (k.id === id ? { ...k, status: st } : k)));
+  const frameProps = { t, steps, done, toggle, tasks, setTaskStatus, pct, alerts, notes, onSettings: () => setSettings(true), accent };
+  if (frame === "focus") {
     return (
       <>
-        <TplFocus t={t} steps={steps} done={done} toggle={toggle} tasks={tasks} setTaskStatus={(id, st) => setTasks((x) => x.map((k) => (k.id === id ? { ...k, status: st } : k)))}
+        <TplFocus t={t} steps={steps} done={done} toggle={toggle} tasks={tasks} setTaskStatus={setTaskStatus}
           results={results} alerts={alerts} onAck={ack} notes={notes} addNote={addNote} pct={pct} critLeft={critLeft} team={team} onSettings={() => setSettings(true)} />
         {settingsEl}
       </>
     );
   }
+  if (frame === "ledger" || frame === "queue" || frame === "board" || frame === "book") {
+    const Frame = frame === "ledger" ? TplLedger : frame === "queue" ? TplQueue : frame === "board" ? TplBoard : TplBook;
+    return <div className="p-tpl-page" style={paint}><Frame {...frameProps} />{settingsEl}</div>;
+  }
   return (
-    <div className="p-tpl-page">
+    <div className="p-tpl-page" style={paint}>
       <div className="p-tpl-shell">
         <TplTopBar t={t} view={view} setView={(i) => { setView(i); setDrawer(false); }} alerts={alerts} onAck={ack} onMenu={() => setDrawer(!drawer)} />
         <AnimatePresence>
@@ -1175,9 +1209,9 @@ function TplFocus({ t, steps, done, toggle, tasks, setTaskStatus, results, alert
   const [toasts, setToasts] = useState<TfxToast[]>([]);
   const [date, setDate] = useState<{ d: string; m: string }>({ d: "", m: "" });
   const load = useLoadProgress(0, 1100);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => typeof document !== "undefined" && document.documentElement.dataset.shot === "1");
   const userBox = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (load >= 100) { const id = setTimeout(() => setReady(true), 250); return () => clearTimeout(id); } }, [load]);
+  useEffect(() => { if (document.documentElement.dataset.shot === "1") { setReady(true); return; } if (load >= 100) { const id = setTimeout(() => setReady(true), 250); return () => clearTimeout(id); } }, [load]);
   useEffect(() => { const n = new Date(); setDate({ d: String(n.getDate()), m: n.toLocaleDateString("en-GB", { month: "short" }) }); }, []);
   useEffect(() => { if (!menu) return; const off = (e: PointerEvent) => { if (!userBox.current?.contains(e.target as Node)) setMenu(false); }; addEventListener("pointerdown", off); return () => removeEventListener("pointerdown", off); }, [menu]);
   const say = (text: string) => { const id = Date.now(); setToasts((x) => [...x.slice(-2), { id, text }]); setTimeout(() => setToasts((x) => x.filter((q) => q.id !== id)), 2600); };
@@ -1455,8 +1489,204 @@ function TfxAddEvent({ t, onClose, onAdd }: { t: TplIndustry; onClose: () => voi
   );
 }
 
+/* Four layouts over the same SOP data. Each one is organised differently on purpose:
+   Ledger is a numbers page, Queue is a now-serving desk, Board is a kanban, Book is a day timetable. */
+
+interface TplFrameProps {
+  t: TplIndustry;
+  steps: TplStep[];
+  done: Set<string>;
+  toggle: (id: string) => void;
+  tasks: TplTask[];
+  setTaskStatus: (id: string, s: TplTaskStatus) => void;
+  pct: number;
+  alerts: TplAlert[];
+  notes: TplNote[];
+  onSettings: () => void;
+  accent: string;
+}
+
+function FrameHead({ t, kicker, onSettings, accent }: { t: TplIndustry; kicker: string; onSettings: () => void; accent: string }) {
+  return (
+    <header className="p-frm-head">
+      <span className="p-frm-mark" style={{ background: accent }}><TplIcon n={t.icon} size={15} /></span>
+      <div><small>{kicker}</small><b>{t.org}</b></div>
+      <span className="p-frm-head__meta">{t.site} · {t.now}</span>
+      <button type="button" className="p-tpl-iconbtn" aria-label="Appearance and settings" onClick={onSettings}><TplIcon n="gear" /></button>
+    </header>
+  );
+}
+
+function TplLedger({ t, steps, done, toggle, pct, alerts, onSettings, accent }: TplFrameProps) {
+  const max = Math.max(1, ...t.chart.today, ...t.chart.ref);
+  return (
+    <div className="p-frm p-ldg" style={{ "--frm": accent } as CSSProperties}>
+      <FrameHead t={t} kicker={t.name} onSettings={onSettings} accent={accent} />
+      <p className="p-frm-focus">{t.focus}</p>
+      <div className="p-ldg-kpis">
+        <div><b>{pct}<sup>%</sup></b><span>Day complete</span></div>
+        {t.kpis.slice(0, 3).map((k) => (
+          <div key={k.label} data-tone={k.tone}><b>{k.value}</b><span>{k.label}</span><small>{k.delta}</small></div>
+        ))}
+      </div>
+      <div className="p-ldg-main">
+        <section className="p-ldg-chart">
+          <header><h3>{t.chart.title}</h3><span>{t.chart.unit} · {t.chart.refLabel}</span></header>
+          <div className="p-ldg-bars">
+            {t.chart.labels.map((label, i) => (
+              <div key={label}>
+                <span style={{ height: `${(t.chart.ref[i] / max) * 100}%` }} />
+                <b style={{ height: `${(t.chart.today[i] / max) * 100}%` }} />
+                <small>{label}</small>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="p-ldg-list">
+          <header><h3>Open lines</h3><span>{done.size}/{steps.length}</span></header>
+          <ul>
+            {steps.slice(0, 8).map((s) => (
+              <li key={s.id}>
+                <button type="button" aria-pressed={done.has(s.id)} onClick={() => toggle(s.id)}><i />{s.label}</button>
+                <em>{s.owner}</em>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <section className="p-ldg-table">
+        <header><h3>{t.table.title}</h3>{alerts[0] && <span data-tone={alerts[0].tone}>{alerts[0].title}</span>}</header>
+        <table>
+          <thead><tr>{t.table.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+          <tbody>
+            {t.table.rows.slice(0, 5).map((r, i) => (
+              <tr key={i} data-tone={r.tone}>{r.cells.map((c, k) => <td key={k}>{c}</td>)}<td>{r.status}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
+
+function TplQueue({ t, steps, done, toggle, alerts, notes, onSettings, accent }: TplFrameProps) {
+  const waiting = steps.filter((s) => !done.has(s.id));
+  const now = waiting[0];
+  const rest = waiting.slice(1, 7);
+  return (
+    <div className="p-frm p-que" style={{ "--frm": accent } as CSSProperties}>
+      <div className="p-que-band">
+        <FrameHead t={t} kicker="Now serving" onSettings={onSettings} accent={accent} />
+        <h2>{t.name}</h2>
+        <p>{t.focus}</p>
+      </div>
+      <div className="p-que-body">
+        <ol className="p-que-wait">
+          <li className="p-que-wait__h">Waiting · {waiting.length}</li>
+          {rest.map((s, i) => (
+            <li key={s.id}>
+              <button type="button" onClick={() => toggle(s.id)}>
+                <b>{String(i + 2).padStart(2, "0")}</b>
+                <span>{s.label}<small>{s.owner} · {tplClock(s.due)}</small></span>
+              </button>
+            </li>
+          ))}
+          {!rest.length && <li className="p-que-clear">The queue is clear.</li>}
+        </ol>
+        <article className="p-que-now">
+          {now ? (
+            <>
+              <small>Up now</small>
+              <h3>{now.label}</h3>
+              <p>{now.tag} · due {tplClock(now.due)}</p>
+              <div className="p-que-who"><TplAvatar name={now.owner} size={36} /><span><b>{now.owner}</b><small>{t.role}</small></span></div>
+              <button type="button" className="p-que-done" onClick={() => toggle(now.id)}>Mark done</button>
+            </>
+          ) : <h3>Nothing waiting</h3>}
+          {alerts[0] && <aside data-tone={alerts[0].tone}><b>{alerts[0].title}</b><span>{alerts[0].detail}</span></aside>}
+          {notes[0] && <p className="p-que-note"><b>{notes[0].from}</b> {notes[0].text}</p>}
+        </article>
+      </div>
+    </div>
+  );
+}
+
+const BOARD_NEXT: Record<TplTaskStatus, TplTaskStatus> = { todo: "doing", late: "doing", doing: "done", done: "todo" };
+
+function TplBoard({ t, tasks, setTaskStatus, pct, alerts, onSettings, accent }: TplFrameProps) {
+  const cols: [string, TplTaskStatus[], string][] = [
+    ["To do", ["todo", "late"], "Open"],
+    ["In progress", ["doing"], "Moving"],
+    ["Done", ["done"], "Closed"],
+  ];
+  return (
+    <div className="p-frm p-brd" style={{ "--frm": accent } as CSSProperties}>
+      <FrameHead t={t} kicker={t.name} onSettings={onSettings} accent={accent} />
+      <div className="p-brd-bar">
+        <b>{pct}% through the day</b>
+        <span>{t.focus}</span>
+        {alerts.slice(0, 2).map((a) => <em key={a.id} data-tone={a.tone}>{a.title}</em>)}
+      </div>
+      <div className="p-brd-cols">
+        {cols.map(([name, statuses]) => {
+          const items = tasks.filter((task) => statuses.includes(task.status));
+          return (
+            <section key={name}>
+              <header><h3>{name}</h3><span>{items.length}</span></header>
+              {items.map((task) => (
+                <button type="button" key={task.id} className="p-brd-card" data-late={task.status === "late" || undefined} onClick={() => setTaskStatus(task.id, BOARD_NEXT[task.status])}>
+                  <b>{task.title}</b>
+                  <span><TplAvatar name={task.owner} size={22} />{task.owner}<i>{task.priority}</i></span>
+                </button>
+              ))}
+              {!items.length && <p className="p-brd-empty">Nothing here.</p>}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function TplBook({ t, steps, done, toggle, notes, alerts, onSettings, accent }: TplFrameProps) {
+  const hours = Array.from({ length: 12 }, (_, i) => i + 8);
+  const at = (h: number) => steps.filter((s) => Number(tplClock(s.due).slice(0, 2)) === h);
+  return (
+    <div className="p-frm p-bok" style={{ "--frm": accent } as CSSProperties}>
+      <FrameHead t={t} kicker="Today’s book" onSettings={onSettings} accent={accent} />
+      <div className="p-bok-body">
+        <ol className="p-bok-day">
+          {hours.map((h) => {
+            const items = at(h);
+            return (
+              <li key={h}>
+                <time>{`${h}:00`}</time>
+                <div>
+                  {items.map((s) => (
+                    <button type="button" key={s.id} aria-pressed={done.has(s.id)} data-tag={s.tag} onClick={() => toggle(s.id)}>
+                      <b>{s.label}</b><small>{s.owner}</small>
+                    </button>
+                  ))}
+                  {!items.length && <span className="p-bok-gap" />}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <aside>
+          <h3>{t.name}</h3>
+          <p>{t.focus}</p>
+          {alerts.slice(0, 3).map((a) => <p key={a.id} data-tone={a.tone}><b>{a.time}</b> {a.title}</p>)}
+          {notes.slice(0, 2).map((n) => <blockquote key={n.time + n.text}><b>{n.from}</b>{n.text}</blockquote>)}
+          <span className="p-bok-user"><TplAvatar name={TPL_USER} size={28} />{t.role}</span>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
 const TPL_RESTAURANT: TplIndustry = {
-  slug: "restaurant", name: "Restaurant", blurb: "Kitchen opening, HACCP logs, service and close-down.", accent: "#FFB38A",
+  slug: "restaurant", layout: "xyroo", name: "Restaurant", blurb: "Kitchen opening, HACCP logs, service and close-down.", accent: "#FFB38A",
   icon: "M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M16 3c-2 2-2 6 0 8v10",
   org: "Harbour Bistro", site: "Marine Drive", sites: tList("Marine Drive, Bandra, Lower Parel"), role: "General manager", team: 18, now: "10:40",
   focus: "Private party of 24 at 20:00",
@@ -2144,6 +2374,115 @@ const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -a
   .up-stage .p-tfx-goals { flex-wrap: wrap; }
   .up-stage .p-tfx-goals__routine { margin-left: 0; text-align: left; flex: 1; }
   .up-stage .p-tfx-dialog__row { grid-template-columns: 1fr; }
+}
+.up-stage .p-frm { --frm: var(--accent); max-width: 1440px; margin: 0 auto; color: var(--ink); display: flex; flex-direction: column; gap: 16px; }
+.up-stage .p-frm h2, .up-stage .p-frm h3, .up-stage .p-frm p { margin: 0; }
+.up-stage .p-frm button { font: inherit; color: inherit; cursor: pointer; }
+.up-stage .p-frm-head { display: flex; align-items: center; gap: 12px; }
+.up-stage .p-frm-mark { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #1B1B1D; flex: none; }
+.up-stage .p-frm-mark svg { fill: none; stroke: currentColor; }
+.up-stage .p-frm-head small { display: block; font: 600 11px/1.2 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--ink2); }
+.up-stage .p-frm-head b { font: 700 16px/1.2 var(--font-sans); letter-spacing: -.03em; }
+.up-stage .p-frm-head__meta { margin-left: auto; font: 500 13px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .p-frm-focus { font: 500 15px/1.4 var(--font-sans); }
+
+.up-stage .p-ldg { padding: 8px 4px 20px; }
+.up-stage .p-ldg-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.up-stage .p-ldg-kpis > div { min-width: 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.up-stage .p-ldg-kpis > div + div { border-left: 1px solid var(--line); }
+.up-stage .p-ldg-kpis b { font: 600 28px/1 var(--font-sans); letter-spacing: -.04em; }
+.up-stage .p-ldg-kpis sup { font-size: 14px; }
+.up-stage .p-ldg-kpis span, .up-stage .p-ldg-kpis small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px/1.3 var(--font-sans); color: var(--ink2); }
+.up-stage .p-ldg-kpis [data-tone="bad"] small { color: var(--bad); }
+.up-stage .p-ldg-kpis [data-tone="ok"] small { color: var(--ok); }
+.up-stage .p-ldg-main { display: grid; grid-template-columns: 1.3fr .9fr; gap: 22px; }
+.up-stage .p-ldg-chart, .up-stage .p-ldg-list, .up-stage .p-ldg-table { min-width: 0; }
+.up-stage .p-ldg header, .up-stage .p-brd-cols header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.up-stage .p-ldg header h3, .up-stage .p-ldg-table header h3 { font: 600 14px/1.2 var(--font-sans); }
+.up-stage .p-ldg header span { font: 500 12px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .p-ldg-bars { height: 180px; display: flex; align-items: flex-end; gap: 10px; }
+.up-stage .p-ldg-bars > div { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; position: relative; }
+.up-stage .p-ldg-bars span, .up-stage .p-ldg-bars b { width: 8px; border-radius: 3px 3px 0 0; display: block; }
+.up-stage .p-ldg-bars span { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.up-stage .p-ldg-bars b { background: var(--frm); }
+.up-stage .p-ldg-bars small { position: absolute; top: 100%; margin-top: 6px; font: 500 10px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .p-ldg-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.up-stage .p-ldg-list li { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.up-stage .p-ldg-list button { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 0; background: none; border: 0; text-align: left; font: 500 13px/1.3 var(--font-sans); }
+.up-stage .p-ldg-list button i { width: 14px; height: 14px; border: 1.5px solid var(--ink); border-radius: 3px; flex: none; }
+.up-stage .p-ldg-list button[aria-pressed="true"] { color: var(--ink2); text-decoration: line-through; }
+.up-stage .p-ldg-list button[aria-pressed="true"] i { background: var(--frm); border-color: var(--frm); }
+.up-stage .p-ldg-list em { font: 500 11px/1 var(--font-sans); color: var(--ink2); font-style: normal; }
+.up-stage .p-ldg-table { overflow: auto; }
+.up-stage .p-ldg-table header span { padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--frm) 35%, white); color: var(--ink); }
+.up-stage .p-ldg-table table { width: 100%; border-collapse: collapse; font: 500 13px/1.3 var(--font-sans); }
+.up-stage .p-ldg-table th { text-align: left; font: 600 11px/1 var(--font-sans); color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.up-stage .p-ldg-table td { padding: 10px; border-bottom: 1px solid var(--line); }
+.up-stage .p-ldg-table tr[data-tone="bad"] td:last-child { color: var(--bad); }
+.up-stage .p-ldg-table tr[data-tone="ok"] td:last-child { color: var(--ok); }
+
+.up-stage .p-que { gap: 0; border-radius: 28px; overflow: hidden; background: var(--card); box-shadow: var(--shadow); }
+.up-stage .p-que-band { padding: 22px 26px 28px; background: var(--frm); color: #1B1B1D; }
+.up-stage .p-que-band .p-frm-head small, .up-stage .p-que-band .p-frm-head__meta { color: rgb(27 27 29 / .7); }
+.up-stage .p-que-band .p-frm-mark { background: rgb(255 255 255 / .45); }
+.up-stage .p-que-band h2 { margin: 18px 0 6px; font: 600 40px/1 var(--font-sans); letter-spacing: -.045em; }
+.up-stage .p-que-band p { max-width: 46ch; font: 500 15px/1.4 var(--font-sans); }
+.up-stage .p-que-body { display: grid; grid-template-columns: 280px 1fr; min-height: 420px; }
+.up-stage .p-que-wait { list-style: none; margin: 0; padding: 8px; border-right: 1px solid var(--line); }
+.up-stage .p-que-wait__h, .up-stage .p-que-clear { padding: 12px; font: 600 12px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .p-que-wait button { width: 100%; display: flex; gap: 10px; padding: 12px; border: 0; border-radius: 14px; background: transparent; text-align: left; }
+.up-stage .p-que-wait button:hover { background: color-mix(in srgb, var(--frm) 18%, transparent); }
+.up-stage .p-que-wait b { font: 700 13px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .p-que-wait span { display: flex; flex-direction: column; gap: 3px; font: 600 13px/1.3 var(--font-sans); }
+.up-stage .p-que-wait small { font: 500 11px/1.2 var(--font-sans); color: var(--ink2); }
+.up-stage .p-que-now { padding: 36px 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.up-stage .p-que-now small { font: 700 12px/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+.up-stage .p-que-now h3 { font: 600 36px/1.05 var(--font-sans); letter-spacing: -.04em; max-width: 16ch; }
+.up-stage .p-que-who { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.up-stage .p-que-who span { display: flex; flex-direction: column; }
+.up-stage .p-que-who small { text-transform: none; letter-spacing: 0; font: 500 12px/1.2 var(--font-sans); }
+.up-stage .p-frm .p-que-done { margin-top: 8px; padding: 12px 18px; border: 0; border-radius: 999px; background: #161616; color: #fff; font: 600 14px/1 var(--font-sans); }
+.up-stage .p-que-now aside { margin-top: 18px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--frm) 28%, white); display: flex; flex-direction: column; gap: 3px; font: 500 13px/1.35 var(--font-sans); }
+.up-stage .p-que-note { color: var(--ink2); font: 500 13px/1.4 var(--font-sans); }
+
+.up-stage .p-brd { padding: 8px; }
+.up-stage .p-brd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font: 500 13px/1.3 var(--font-sans); color: var(--ink2); }
+.up-stage .p-brd-bar b { color: var(--ink); font: 700 14px/1 var(--font-sans); }
+.up-stage .p-brd-bar em { font-style: normal; padding: 4px 8px; border-radius: 999px; background: var(--card); }
+.up-stage .p-brd-bar em[data-tone="bad"] { background: var(--tag-crit); }
+.up-stage .p-brd-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.up-stage .p-brd-cols section { min-height: 280px; padding: 12px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, var(--bg)); display: flex; flex-direction: column; gap: 8px; }
+.up-stage .p-brd-cols header h3 { font: 600 13px/1 var(--font-sans); }
+.up-stage .p-brd-cols header span { font: 600 12px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .p-brd-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 0; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); text-align: left; }
+.up-stage .p-brd-card[data-late] { box-shadow: inset 3px 0 0 var(--bad), var(--shadow); }
+.up-stage .p-brd-card b { font: 600 13px/1.35 var(--font-sans); }
+.up-stage .p-brd-card span { display: flex; align-items: center; gap: 6px; font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .p-brd-card i { margin-left: auto; font-style: normal; }
+.up-stage .p-brd-empty { font: 500 12px/1.3 var(--font-sans); color: var(--ink2); }
+
+.up-stage .p-bok { padding: 8px 4px 16px; }
+.up-stage .p-bok-body { display: grid; grid-template-columns: 1fr 280px; gap: 18px; align-items: start; }
+.up-stage .p-bok-day { list-style: none; margin: 0; padding: 0; }
+.up-stage .p-bok-day li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; min-height: 52px; border-top: 1px solid var(--line); }
+.up-stage .p-bok-day time { padding-top: 10px; font: 600 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .p-bok-day li > div { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
+.up-stage .p-bok-day button { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--frm) 55%, white); text-align: left; max-width: 280px; }
+.up-stage .p-bok-day button[data-tag="Critical"] { background: var(--tag-crit); }
+.up-stage .p-bok-day button[data-tag="Compliance"] { background: var(--tag-comp); }
+.up-stage .p-bok-day button[aria-pressed="true"] { opacity: .45; text-decoration: line-through; }
+.up-stage .p-bok-day b { font: 600 12px/1.3 var(--font-sans); }
+.up-stage .p-bok-day small { font: 500 11px/1.2 var(--font-sans); color: var(--ink2); }
+.up-stage .p-bok aside { position: sticky; top: 12px; padding: 16px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
+.up-stage .p-bok aside h3 { font: 600 18px/1.2 var(--font-sans); letter-spacing: -.03em; }
+.up-stage .p-bok aside p, .up-stage .p-bok aside blockquote { margin: 0; font: 500 13px/1.4 var(--font-sans); }
+.up-stage .p-bok aside p[data-tone="bad"] b { color: var(--bad); }
+.up-stage .p-bok aside blockquote { padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink2); }
+.up-stage .p-bok-user { display: flex; align-items: center; gap: 8px; margin-top: 4px; font: 600 12px/1 var(--font-sans); }
+@media (max-width: 980px) {
+  .up-stage .p-ldg-kpis, .up-stage .p-ldg-main, .up-stage .p-que-body, .up-stage .p-brd-cols, .up-stage .p-bok-body { grid-template-columns: 1fr; }
+  .up-stage .p-que-band h2, .up-stage .p-que-now h3 { font-size: 28px; }
+  .up-stage .p-frm-head__meta { display: none; }
 }`;
 
 export default function RestaurantDashboard() {

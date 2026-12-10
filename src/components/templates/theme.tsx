@@ -1,7 +1,7 @@
 /* Appearance tokens for the dashboard templates: modes, colour presets and the pre-paint script.
    Plain module (no "use client") so server pages can inline TPL_LOOK_SCRIPT. To add a theme, add a row to TPL_THEMES. */
 export type TplMode = "Light" | "Dark" | "System";
-export type TplLayout = "Auto" | "Xyroo" | "Focus";
+export type TplLayout = "Auto" | "Xyroo" | "Focus" | "Ledger" | "Queue" | "Board" | "Book";
 export interface TplLook { layout: TplLayout; mode: TplMode; theme: string; accent: string; density: "Comfortable" | "Compact"; radius: "Round" | "Soft" | "Sharp" }
 export const TPL_LOOK_KEY = "dui:tpl-look";
 export const TPL_DEFAULT_LOOK: TplLook = { layout: "Auto", mode: "Light", theme: "Xyroo", accent: "", density: "Comfortable", radius: "Round" };

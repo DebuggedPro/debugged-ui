@@ -8,6 +8,7 @@ import { Demo } from "../demos";
 import { OptsCtx, optsToVars } from "../demos/shared";
 import { useSite } from "./SiteProvider";
 import { CopyButton } from "./Code";
+import Thanks from "./Thanks";
 import { useWaitlist } from "../Waitlist";
 
 const COLOURS = ["", "#2447F0", "#0E7A4E", "#E5484D", "#F5B800"];
@@ -80,6 +81,8 @@ export default function HomeSections() {
         {[0, 1].map((r) => (<div key={r} className="hs-marquee__row" data-dir={r}>{[...names, ...names].map((n, i) => <span key={i}>{n}</span>)}</div>))}
       </div>
 
+      <Thanks />
+
       <motion.section className="hs-sec" {...rise}>
         <span className="hs-kicker">Live playground</span>
         <h2>Tune it, then take exactly what you tuned.</h2>
@@ -90,7 +93,7 @@ export default function HomeSections() {
 
       <motion.section className="hs-sec" {...rise}>
         <span className="hs-kicker">Well organised</span>
-        <h2>Seven groups. No wall of unrelated parts.</h2>
+        <h2>{GROUPS.length} groups. No wall of unrelated parts.</h2>
         <div className="hs-cats">
           {GROUPS.map((g) => (
             <Link key={g.title} href={`/components#${groupSlug(g.title)}`} className="hs-cat">
@@ -99,7 +102,7 @@ export default function HomeSections() {
               <em>{itemsIn(g.ids).slice(0, 3).map((i) => i.name).join(" · ")}</em>
             </Link>
           ))}
-          <Link href="/templates" className="hs-cat hs-cat--tpl"><b>Templates<span>{templates.length}</span></b><small>Daily SOP dashboards, in the Xyroo and Focus layouts.</small><em>Restaurant · SaaS / IT ops · Hotel</em></Link>
+          <Link href="/templates" className="hs-cat hs-cat--tpl"><b>Templates<span>{templates.length}</span></b><small>Daily SOP dashboards, each in its own layout.</small><em>Restaurant · SaaS / IT ops · Hotel</em></Link>
         </div>
       </motion.section>
 

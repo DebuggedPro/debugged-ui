@@ -7,8 +7,8 @@ export default function Templates() {
     <>
 <section id="templates">
             <h2>Templates</h2>
-            <p><Link href="/templates">Templates</Link> are complete dashboards for a manager&apos;s day, built around a daily SOP (standard operating procedure). Every industry uses the same shell, so each one is only data.</p>
-            <p>There are two layouts over the same data and state: <b>Xyroo</b>, the warm board described below, and <b>Focus</b>, a dark daily plan (see <a href="#focus">Focus layout</a>). Each template has a default and the Layout setting in Appearance switches any template between them.</p>
+            <p><Link href="/templates">Templates</Link> are complete dashboards for a manager&apos;s day, built around a daily SOP (standard operating procedure). The same data can sit in six layouts, and each industry opens in the one that fits the work.</p>
+            <p>The layouts are <b>Xyroo</b> (the warm board below), <b>Focus</b> (a dark daily plan, see <a href="#focus">Focus layout</a>), <b>Ledger</b> (numbers, a chart and a table), <b>Queue</b> (who is up now), <b>Board</b> (to do, in progress, done) and <b>Book</b> (the day as a timetable). Appearance can switch any template to another layout.</p>
             <h3>The shell (Xyroo layout)</h3>
             <ul>
               <li><b>Top bar</b>: the Xyroo logo and the industry, centred section links, a My shift / Team pill (DUI Segmented Control) and a round notification bell with a popover.</li>
@@ -22,13 +22,13 @@ export default function Templates() {
             <p>The layout is three columns on wide screens, two below 1180px and one below 900px, where the section links move into a menu.</p>
             <h3>Industries ({TEMPLATES.length})</h3>
             <ul className="doc-cols">
-              {TEMPLATES.map((t) => (<li key={t.slug}><Link href={`/templates/${t.slug}`}>{t.name}</Link> <span>{t.org}{t.layout === "focus" ? " · Focus" : ""}</span></li>))}
+              {TEMPLATES.map((t) => (<li key={t.slug}><Link href={`/templates/${t.slug}`}>{t.name}</Link> <span>{t.org} · {(t.layout ?? "xyroo").replace(/^./, (c) => c.toUpperCase())}</span></li>))}
             </ul>
           </section>
 <section id="focus">
             <h2>Focus layout</h2>
             <p>Focus is a premium dark “daily plan” for the same SOP. It lives in <code>src/components/templates/focus.tsx</code> (<code>TplFocus</code>) with <code>p-tfx-*</code> styles in <code>templates.css</code>. <code>SopDashboard</code> keeps the state (steps done, tasks, checks, alerts, notes) and hands it to whichever layout is active, so ticking a step in one layout is the same data in the other.</p>
-            <p>Default Focus templates: {TEMPLATES.filter((t) => t.layout === "focus").map((t, i, a) => (<span key={t.slug}><Link href={`/templates/${t.slug}`}>{t.name}</Link>{i < a.length - 1 ? ", " : "."}</span>))} Every other template opens in Xyroo; set <b>Layout</b> to Focus in Appearance to use it anywhere.</p>
+            <p>Default Focus templates: {TEMPLATES.filter((t) => t.layout === "focus").map((t, i, a) => (<span key={t.slug}><Link href={`/templates/${t.slug}`}>{t.name}</Link>{i < a.length - 1 ? ", " : "."}</span>))} Set <b>Layout</b> in Appearance to open any industry in Focus, or in Ledger, Queue, Board or Book.</p>
             <h3>What is on the page, and which DUI component it uses</h3>
             <table className="doc-table">
               <thead><tr><th>Part</th><th>SOP data</th><th>DUI components</th></tr></thead>

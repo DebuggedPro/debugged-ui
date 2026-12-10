@@ -4,9 +4,9 @@ import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from
 import { Pair, SPRING, type DemoProps, type Variant } from "./shared";
 
 const PICS = [
-  { src: "/media/highland.jpg", title: "Highland Escape", place: "Scottish Highlands, Scotland" },
-  { src: "/media/alpine.jpg", title: "Alpine Morning", place: "Dolomites, Italy" },
-  { src: "/media/bali.jpg", title: "Island Calm", place: "Ubud, Bali" },
+  { src: "/media/highland.jpg", title: "Above the Clouds", place: "Unsplash" },
+  { src: "/media/alpine.jpg", title: "High Peaks", place: "Unsplash" },
+  { src: "/media/bali.jpg", title: "Lake Temple", place: "Bali" },
 ];
 
 /* ---------------- Liquid Gallery: SVG displacement wobble between pictures, glass drop under the pointer ---------------- */
@@ -234,7 +234,7 @@ export function GlassTabBar({ mode }: DemoProps) {
   const [moving, setMoving] = useState(false);
   return (
     <div className={`d-gtb ${mode}`}>
-      <img src="/glass/backdrop.png" alt="" className="d-gtb__bg" draggable={false} />
+      <img src="/glass/backdrop.jpg" alt="" className="d-gtb__bg" draggable={false} />
       <nav className="d-gtb__bar" aria-label="Tabs">
         <motion.span className="d-gtb__lens" animate={{ left: `calc(${i * 25}% + 4px)`, scaleX: moving ? 1.25 : 1, scaleY: moving ? 0.88 : 1 }} transition={{ type: "spring", stiffness: 380, damping: 24 }} onAnimationComplete={() => setMoving(false)} />
         {TABS.map(([n, ic], k) => (

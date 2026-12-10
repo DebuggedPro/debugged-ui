@@ -9,13 +9,14 @@ export const AUTHOR = "Nitin Kanish";
 
 /** Sidebar groups. Every catalogue id appears exactly once. */
 export const GROUPS: { title: string; blurb: string; ids: string[] }[] = [
-  { title: "Effects", blurb: "Shaders, simulations and liquid glass that react to the pointer.", ids: ["liquid-gallery", "magnetic-smear", "fire-cursor"] },
+  { title: "Effects", blurb: "Shaders, simulations and liquid glass that react to the pointer.", ids: ["liquid-carousel", "liquid-gallery", "magnetic-smear", "fire-cursor"] },
   { title: "Loaders and feedback", blurb: "Preloaders, spinners, skeletons and toasts.", ids: ["wave-preloader", "web-loader", "site-loader", "toast"] },
   { title: "Actions", blurb: "Buttons and toggles with springs and liquid fills.", ids: ["action-button", "segmented-control", "switch", "hold-to-confirm", "quantity-stepper"] },
   { title: "Forms", blurb: "Fields, selects, codes and chips that feel alive.", ids: ["smart-field", "password-field", "range-slider", "merging-chips", "select", "otp", "checkbox-radio"] },
   { title: "Navigation", blurb: "Tab bars, tabs, carousels, accordions and the command menu.", ids: ["glass-tab-bar", "carousel", "tabs", "accordion", "command-menu"] },
   { title: "Overlays", blurb: "Dialogs, popovers and tooltips.", ids: ["dialog", "popover", "tooltip"] },
-  { title: "Blocks", blurb: "Whole sections: sign in, checkout, settings and more.", ids: ["sign-in", "contact-form", "team-invite", "buy-box", "checkout", "verify-code", "list-filters", "plan-picker", "account-settings"] },
+  { title: "Website", blurb: "Pages a visitor sees: sign in, search, pricing, a newsletter.", ids: ["sign-in", "contact-form", "newsletter", "site-search", "cookie-notice", "buy-box", "checkout", "verify-code", "plan-picker"] },
+  { title: "Admin", blurb: "Screens a team uses: metrics, people, approvals and settings.", ids: ["team-invite", "list-filters", "staff-filter", "metric-strip", "approval-list", "account-settings"] },
 ];
 export const groupOf = (id: string) => GROUPS.find((g) => g.ids.includes(id))?.title ?? "Components";
 export const groupSlug = (t: string) => t.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");

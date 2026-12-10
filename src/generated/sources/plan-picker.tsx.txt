@@ -4,7 +4,7 @@
  * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
  * The styles are inside the file, so there is nothing else to import.
  */
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createContext, type CSSProperties, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 
 const VARIANTS = ["filled", "bordered"] as const;

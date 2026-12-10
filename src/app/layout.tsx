@@ -7,7 +7,7 @@ import SiteProvider from "@/components/site/SiteProvider";
 import { siteData } from "@/lib/site-index";
 import { SITE_THEME_SCRIPT } from "@/lib/site";
 
-const manrope = Manrope({ subsets: ["latin"], weight: ["200", "400", "500", "600", "700"], variable: "--font-manrope" });
+const manrope = Manrope({ subsets: ["latin"], weight: ["200", "400", "500", "600", "700", "800"], variable: "--font-manrope" });
 const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {

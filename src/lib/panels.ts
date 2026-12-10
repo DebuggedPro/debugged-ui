@@ -2828,6 +2828,31 @@ export const PANELS: Record<string, Panel> = {
    }
   ]
  },
+ "liquid-carousel": {
+  groups: [
+   { title: "Basics", rows: [{ name: "Mode", kind: "seg", opts: ["Dark", "Light"], def: "Dark" }] },
+   { title: "Behaviour", rows: [
+    { name: "Card width", kind: "range", min: 200, max: 360, step: 10, def: 280, unit: "px" },
+    { name: "Space between cards", kind: "range", min: 8, max: 60, step: 2, def: 28, unit: "px" },
+    { name: "Rounded corners", kind: "range", min: 0, max: 48, step: 2, def: 26, unit: "px" },
+   ] },
+   { title: "Lens", rows: [
+    { name: "How far the lens comes in", kind: "range", min: 0.15, max: 0.45, step: 0.01, def: 0.32 },
+    { name: "Sideways pull at the edges", kind: "range", min: 0, max: 0.85, step: 0.05, def: 0.7 },
+    { name: "Cards grow taller at the edges", kind: "range", min: 0, max: 1.2, step: 0.05, def: 0.6 },
+    { name: "Softness at the edges", kind: "range", min: 0, max: 2, step: 0.1, def: 1, unit: "×" },
+    { name: "Colour split", kind: "range", min: 0, max: 2, step: 0.1, def: 1, unit: "×" },
+    { name: "Flares and reflections (optional)", kind: "range", min: 0, max: 2, step: 0.1, def: 0, unit: "×" },
+    { name: "Burning edges (optional)", kind: "range", min: 0, max: 2, step: 0.1, def: 0, unit: "×" },
+   ] },
+   { title: "Motion", rows: [
+    { name: "Lens sways with speed", kind: "range", min: 0, max: 2, step: 0.1, def: 1, unit: "×" },
+    { name: "Cards hover at rest", kind: "range", min: 0, max: 3, step: 0.1, def: 1, unit: "×" },
+    { name: "Glides by itself", kind: "range", min: 0, max: 80, step: 2, def: 0, unit: "px/s" },
+    { name: "Bounce when it settles", kind: "range", min: 0, max: 1, step: 0.05, def: 0.3 },
+   ] },
+  ],
+ },
  "liquid-gallery": {
   "groups": [
    {
@@ -2855,7 +2880,7 @@ export const PANELS: Record<string, Panel> = {
      {
       "name": "Title 1",
       "kind": "text",
-      "def": "Highland Escape"
+      "def": "Above the Clouds"
      },
      {
       "name": "Picture 2",
@@ -2870,7 +2895,7 @@ export const PANELS: Record<string, Panel> = {
      {
       "name": "Title 2",
       "kind": "text",
-      "def": "Alpine Morning"
+      "def": "High Peaks"
      },
      {
       "name": "Picture 3",
@@ -2880,7 +2905,7 @@ export const PANELS: Record<string, Panel> = {
      {
       "name": "Title 3",
       "kind": "text",
-      "def": "Island Calm"
+      "def": "Lake Temple"
      }
     ]
    },
@@ -3015,6 +3040,43 @@ export const PANELS: Record<string, Panel> = {
   text("Name label", "Display name"), text("Name hint", "This is what teammates see."),
   text("Switch 1", "Email me product updates"), text("Switch 2", "Weekly summary"), text("Switch 3", "Offers from partners"),
   text("Button", "Save settings"),
+ ]),
+ "newsletter": blockPanel([
+  text("Title", "A short letter"), text("Subtitle", "One note a month. No offers, no noise."),
+  text("Email label", "Email"), text("Email hint", "Where should we send it?"),
+  text("Button", "Join the list"),
+ ]),
+ "cookie-notice": blockPanel([
+  text("Title", "Cookies"), text("Subtitle", "We use a few to keep you signed in, and one to see which pages help."),
+  text("Switch 1", "Keep me signed in"), text("Switch 2", "Allow analytics"),
+  text("Button", "Save choice"),
+ ]),
+ "site-search": blockPanel([
+  text("Title", "Search the site"), text("Subtitle", "Look through guides, components and templates."),
+  text("Name label", "Search"), text("Name hint", "3 to 16 letters or numbers."),
+  text("Filter label", "Look in"), text("Filters", "Guides, Components, Templates"),
+  text("Button", "Search"),
+ ]),
+ "metric-strip": blockPanel([
+  text("Title", "This week"), text("Subtitle", "The numbers a team checks before the day starts."),
+  text("Views", "Today, Week, Month"),
+  text("Stat 1", "12.4k, Sales"), text("Stat 2", "86, Orders"), text("Stat 3", "14, Waiting"),
+  text("Button", "Export"),
+ ]),
+ "approval-list": blockPanel([
+  text("Title", "Needs a yes"), text("Subtitle", "Tick what you have checked, then approve or send it back."),
+  text("Select all", "All checks"),
+  text("Checkboxes, one per line", "Budget checked\nOwner assigned\nNotes added"),
+  text("Radio question", "Decision"),
+  text("Radio options, one per line. Add a hint after |", "Approve|Send it on\nSend back|Needs a change\nHold|Look again tomorrow"),
+  text("Button", "Approve"),
+ ]),
+ "staff-filter": blockPanel([
+  text("Title", "People"), text("Subtitle", "Find someone by team, then by what they are doing."),
+  text("Place label", "Team"), text("Places", "Design|Product\nEngineering|Platform\nSupport|Inbox"),
+  text("Filter label", "Status"), text("Filters", "Online, Away, Off"),
+  text("Name label", "Name"), text("Name hint", "3 to 16 letters or numbers."),
+  text("Button", "Find"),
  ]),
  "site-loader": {
   "groups": [

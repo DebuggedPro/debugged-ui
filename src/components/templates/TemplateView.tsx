@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SopDashboard } from "./sop";
 import { templateBySlug } from "./index";
@@ -12,6 +12,7 @@ export default function TemplateView({ slug, source }: { slug: string; source: s
   const [toast, setToast] = useState("");
   const [help, setHelp] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => { if (location.search.includes("shot=1")) document.documentElement.dataset.shot = "1"; }, []);
   const say = (s: string) => { setToast(s); clearTimeout(timer.current); timer.current = setTimeout(() => setToast(""), 1800); };
   const copy = async () => { try { await navigator.clipboard.writeText(source); say("Code copied"); } catch { say("Copy failed"); } };
   return (

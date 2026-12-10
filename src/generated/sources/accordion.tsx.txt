@@ -148,6 +148,18 @@ function Acc({ v }: { v: Variant }) {
 
 function AccordionPage() { return <Pair>{(v) => <Acc v={v} />}</Pair>; }
 
+type Body = { x: number; v: number };
+
+function spring(o: Body, target: number, period: number, damp: number, dt: number) {
+  const w = 6.283185 / period;
+  const steps = Math.max(1, Math.ceil(dt / 0.004));
+  const h = dt / steps;
+  for (let i = 0; i < steps; i++) {
+    o.v += (w * w * (target - o.x) - 2 * damp * w * o.v) * h;
+    o.x += o.v * h;
+  }
+}
+
 const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
 .up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }

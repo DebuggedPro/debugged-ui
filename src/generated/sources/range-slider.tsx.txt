@@ -105,6 +105,8 @@ function Rng({ v }: { v: Variant }) {
 
 function RangeSliderPage() { return <Pair>{(v) => <Rng v={v} />}</Pair>; }
 
+function fill(ctx: CanvasRenderingContext2D, color: string | CanvasGradient) { ctx.fillStyle = color; ctx.fill(); }
+
 const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
 .up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }

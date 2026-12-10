@@ -7,6 +7,7 @@ import { useTplLook } from "./look";
 import { TPL_ACCENTS, TPL_THEMES, type TplLook } from "./theme";
 import type { TplAlert, TplCheckResult, TplIndustry, TplNote, TplStep, TplTask, TplTaskStatus } from "./model";
 import { TplFocus } from "./focus";
+import { TplBoard, TplBook, TplLedger, TplQueue } from "./frames";
 import "../demos/page.css";
 import "./templates.css";
 
@@ -341,7 +342,7 @@ function TplFeedCard({ t }: { t: TplIndustry }) {
 
 /* ---------- Settings drawer: Appearance (mode, theme, accent, density, corners) and shift preferences ---------- */
 function TplSettings({ t, look, setLook, onClose }: { t: TplIndustry; look: TplLook; setLook: (p: Partial<TplLook>) => void; onClose: () => void }) {
-  const layouts = ["Auto", "Xyroo", "Focus"] as const;
+  const layouts = ["Auto", "Xyroo", "Focus", "Ledger", "Queue", "Board", "Book"] as const;
   const modes = ["Light", "Dark", "System"] as const, dens = ["Comfortable", "Compact"] as const, rads = ["Round", "Soft", "Sharp"] as const;
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
   return (
@@ -351,7 +352,7 @@ function TplSettings({ t, look, setLook, onClose }: { t: TplIndustry; look: TplL
         <header><h3>Settings</h3><button type="button" className="p-tpl-iconbtn" aria-label="Close settings" onClick={onClose}><TplIcon n="close" /></button></header>
         <section>
           <h4>Appearance</h4>
-          <div className="p-tpl-field"><span>Layout</span><Seg v="filled" choices={[...layouts]} initial={layouts.indexOf(look.layout)} onPick={(i) => setLook({ layout: layouts[i] })} /><small>Auto uses this template&apos;s default ({t.layout === "focus" ? "Focus" : "Xyroo"}).</small></div>
+          <div className="p-tpl-field"><span>Layout</span><Seg v="filled" choices={[...layouts]} initial={layouts.indexOf(look.layout)} onPick={(i) => setLook({ layout: layouts[i] })} /><small>Auto opens this template as {(t.layout ?? "xyroo").replace(/^./, (c) => c.toUpperCase())}.</small></div>
           <div className="p-tpl-field"><span>Theme mode</span><Seg v="filled" choices={[...modes]} initial={modes.indexOf(look.mode)} onPick={(i) => setLook({ mode: modes[i] })} /></div>
           <div className="p-tpl-field"><span>Colour theme</span>
             <div className="p-tpl-themes" role="radiogroup" aria-label="Colour theme">
@@ -396,6 +397,8 @@ function TplSkeleton() {
   );
 }
 
+const tplFrameOf = (layout: TplLook["layout"], t: TplIndustry) => (layout === "Auto" ? t.layout ?? "xyroo" : layout.toLowerCase()) as NonNullable<TplIndustry["layout"]>;
+
 /** The whole dashboard for one industry. */
 export function SopDashboard({ t }: { t: TplIndustry }) {
   const [look, setLook] = useTplLook();
@@ -410,7 +413,7 @@ export function SopDashboard({ t }: { t: TplIndustry }) {
   const [results, setResults] = useState<Record<string, TplCheckResult>>(() => Object.fromEntries(t.checks.map((c) => [c.id, c.result])));
   const [acked, setAcked] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState<TplNote[]>(t.notes);
-  useEffect(() => { const id = setTimeout(() => setLoading(false), 700); return () => clearTimeout(id); }, []);
+  useEffect(() => { if (document.documentElement.dataset.shot === "1") { setLoading(false); return; } const id = setTimeout(() => setLoading(false), 700); return () => clearTimeout(id); }, []);
   const toggle = (id: string) => setDone((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const ack = (id: string | "all") => setAcked((s) => new Set(id === "all" ? t.alerts.map((a) => a.id) : [...s, id]));
   const alerts = t.alerts.filter((a) => !acked.has(a.id));
@@ -419,17 +422,26 @@ export function SopDashboard({ t }: { t: TplIndustry }) {
   const team = [...new Set([...steps.map((s) => s.owner), ...t.tasks.map((k) => k.owner)])];
   const addNote = (text: string) => setNotes((n) => [{ from: TPL_USER, shift: t.role, time: t.now, text }, ...n]);
   const settingsEl = <AnimatePresence>{settings && <TplSettings t={t} look={look} setLook={setLook} onClose={() => setSettings(false)} />}</AnimatePresence>;
-  if (look.layout === "Focus" || (look.layout === "Auto" && t.layout === "focus")) {
+  const accent = look.accent || t.accent;
+  const paint = { "--accent": accent, "--t-accent": accent } as React.CSSProperties;
+  const frame = tplFrameOf(look.layout, t);
+  const setTaskStatus = (id: string, st: TplTaskStatus) => setTasks((x) => x.map((k) => (k.id === id ? { ...k, status: st } : k)));
+  const frameProps = { t, steps, done, toggle, tasks, setTaskStatus, pct, alerts, notes, onSettings: () => setSettings(true), accent };
+  if (frame === "focus") {
     return (
       <>
-        <TplFocus t={t} steps={steps} done={done} toggle={toggle} tasks={tasks} setTaskStatus={(id, st) => setTasks((x) => x.map((k) => (k.id === id ? { ...k, status: st } : k)))}
+        <TplFocus t={t} steps={steps} done={done} toggle={toggle} tasks={tasks} setTaskStatus={setTaskStatus}
           results={results} alerts={alerts} onAck={ack} notes={notes} addNote={addNote} pct={pct} critLeft={critLeft} team={team} onSettings={() => setSettings(true)} />
         {settingsEl}
       </>
     );
   }
+  if (frame === "ledger" || frame === "queue" || frame === "board" || frame === "book") {
+    const Frame = frame === "ledger" ? TplLedger : frame === "queue" ? TplQueue : frame === "board" ? TplBoard : TplBook;
+    return <div className="p-tpl-page" style={paint}><Frame {...frameProps} />{settingsEl}</div>;
+  }
   return (
-    <div className="p-tpl-page">
+    <div className="p-tpl-page" style={paint}>
       <div className="p-tpl-shell">
         <TplTopBar t={t} view={view} setView={(i) => { setView(i); setDrawer(false); }} alerts={alerts} onAck={ack} onMenu={() => setDrawer(!drawer)} />
         <AnimatePresence>

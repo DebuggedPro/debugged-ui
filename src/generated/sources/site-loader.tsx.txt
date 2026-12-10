@@ -238,6 +238,19 @@ function SiteLoad({ v }: { v: Variant }) {
 
 function SiteLoaderPage() { return <Pair>{(v) => <SiteLoad v={v} />}</Pair>; }
 
+type Pen = CanvasRenderingContext2D & { letterSpacing: string };
+
+function ink(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string, o: { track?: string; align?: CanvasTextAlign; alpha?: number } = {}) {
+  ctx.save();
+  ctx.font = font;
+  (ctx as Pen).letterSpacing = o.track || "0px";
+  ctx.fillStyle = color;
+  ctx.textAlign = o.align || "left";
+  ctx.globalAlpha = o.alpha ?? 1;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
 const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
 .up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }

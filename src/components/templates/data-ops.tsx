@@ -62,7 +62,7 @@ export const TPL_SAAS: TplIndustry = {
 };
 
 export const TPL_ECOM: TplIndustry = {
-  slug: "ecommerce", name: "E-commerce", blurb: "Orders, fulfilment cut-offs, returns and storefront checks.", accent: "#F5B9C4",
+  slug: "ecommerce", layout: "ledger", name: "E-commerce", blurb: "Orders, fulfilment cut-offs, returns and storefront checks.", accent: "#F5B9C4",
   icon: "M6 8h12l-1 12H7L6 8Zm3 0a3 3 0 0 1 6 0",
   org: "Kanha Living", site: "Online store", sites: tList("Online store, Amazon store, Wholesale"), role: "E-commerce manager", team: 9, now: "11:15",
   focus: "Diwali sale banner goes live at 18:00",
@@ -120,7 +120,7 @@ export const TPL_ECOM: TplIndustry = {
 };
 
 export const TPL_RETAIL: TplIndustry = {
-  slug: "retail-store", name: "Retail store", blurb: "Store opening, floor walks, till counts and visual merchandising.", accent: "#F4D35E",
+  slug: "retail-store", layout: "board", name: "Retail store", blurb: "Store opening, floor walks, till counts and visual merchandising.", accent: "#F4D35E",
   icon: "M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M10 20v-6h4v6",
   org: "Urban Thread", site: "Phoenix Mall, Pune", sites: tList("Phoenix Mall Pune, Koregaon Park, Viman Nagar"), role: "Store manager", team: 12, now: "12:10",
   focus: "New winter range on the front tables",
@@ -178,7 +178,7 @@ export const TPL_RETAIL: TplIndustry = {
 };
 
 export const TPL_RESTAURANT: TplIndustry = {
-  slug: "restaurant", name: "Restaurant", blurb: "Kitchen opening, HACCP logs, service and close-down.", accent: "#FFB38A",
+  slug: "restaurant", layout: "xyroo", name: "Restaurant", blurb: "Kitchen opening, HACCP logs, service and close-down.", accent: "#FFB38A",
   icon: "M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M16 3c-2 2-2 6 0 8v10",
   org: "Harbour Bistro", site: "Marine Drive", sites: tList("Marine Drive, Bandra, Lower Parel"), role: "General manager", team: 18, now: "10:40",
   focus: "Private party of 24 at 20:00",
@@ -238,7 +238,7 @@ export const TPL_RESTAURANT: TplIndustry = {
 };
 
 export const TPL_HOTEL: TplIndustry = {
-  slug: "hotel", name: "Hotel", blurb: "Arrivals, housekeeping, night audit and guest requests.", accent: "#CDBEF6",
+  slug: "hotel", layout: "book", name: "Hotel", blurb: "Arrivals, housekeeping, night audit and guest requests.", accent: "#CDBEF6",
   icon: "M3 18V7M3 13h18v5M21 18v-5a3 3 0 0 0-3-3h-7v3M7 11.5m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0",
   org: "The Coral Bay", site: "Goa", sites: tList("Goa, Udaipur, Kochi"), role: "Duty manager", team: 46, now: "11:30",
   focus: "92% occupancy, wedding group checks in at 14:00",
@@ -296,7 +296,7 @@ export const TPL_HOTEL: TplIndustry = {
 };
 
 export const TPL_CRM: TplIndustry = {
-  slug: "crm-sales", layout: "focus", name: "CRM / Sales", blurb: "Pipeline review, call blocks, follow-ups and forecast.", accent: "#9DB7FF",
+  slug: "crm-sales", layout: "queue", name: "CRM / Sales", blurb: "Pipeline review, call blocks, follow-ups and forecast.", accent: "#9DB7FF",
   icon: "M4 19V5M4 19h16M8 15l3-4 3 2 5-6",
   org: "Brightlane", site: "Inside sales", sites: tList("Inside sales, Enterprise, Partners"), role: "Sales manager", team: 11, now: "11:00",
   focus: "Close 3 deals to hit the monthly number",
@@ -353,7 +353,7 @@ export const TPL_CRM: TplIndustry = {
 };
 
 export const TPL_MARKETING: TplIndustry = {
-  slug: "marketing-agency", layout: "focus", name: "Marketing agency", blurb: "Client deliverables, approvals, campaign pacing and reporting.", accent: "#E8A3F0",
+  slug: "marketing-agency", layout: "book", name: "Marketing agency", blurb: "Client deliverables, approvals, campaign pacing and reporting.", accent: "#E8A3F0",
   icon: "M3 10v4h3l7 4V6L6 10H3Zm13-1a4 4 0 0 1 0 6",
   org: "Debugged Pro", site: "Studio", sites: tList("Studio, Performance team, Content team"), role: "Account director", team: 16, now: "11:20",
   focus: "Two campaign launches and a monthly report",
@@ -411,7 +411,7 @@ export const TPL_MARKETING: TplIndustry = {
 };
 
 export const TPL_HR: TplIndustry = {
-  slug: "hr", name: "HR / People", blurb: "Joiners, leave, payroll cut-off and employee requests.", accent: "#B5D8A6",
+  slug: "hr", layout: "board", name: "HR / People", blurb: "Joiners, leave, payroll cut-off and employee requests.", accent: "#B5D8A6",
   icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0M16 4a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3 6",
   org: "Northwind Group", site: "Head office", sites: tList("Head office, Plant 2, Regional offices"), role: "HR manager", team: 7, now: "10:50",
   focus: "4 joiners today, payroll inputs close at 17:00",
@@ -469,7 +469,7 @@ export const TPL_HR: TplIndustry = {
 };
 
 export const TPL_FINTECH: TplIndustry = {
-  slug: "fintech-banking", name: "Fintech / Banking", blurb: "Branch opening, cash, KYC, reconciliation and fraud checks.", accent: "#8FD3C1",
+  slug: "fintech-banking", layout: "ledger", name: "Fintech / Banking", blurb: "Branch opening, cash, KYC, reconciliation and fraud checks.", accent: "#8FD3C1",
   icon: "M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18M12 3l9 5H3z",
   org: "Sahyog Bank", site: "Andheri branch", sites: tList("Andheri branch, Powai branch, Digital ops"), role: "Branch manager", team: 22, now: "11:40",
   focus: "Quarter-end: clear every KYC and recon break",
@@ -527,7 +527,7 @@ export const TPL_FINTECH: TplIndustry = {
 };
 
 export const TPL_REALESTATE: TplIndustry = {
-  slug: "real-estate", name: "Real estate", blurb: "Site visits, leads, bookings and property handovers.", accent: "#F4D35E",
+  slug: "real-estate", layout: "queue", name: "Real estate", blurb: "Site visits, leads, bookings and property handovers.", accent: "#F4D35E",
   icon: "M4 11 12 4l8 7v9h-5v-6H9v6H4z",
   org: "Skyline Homes", site: "Hinjewadi project", sites: tList("Hinjewadi project, Baner towers, Resale desk"), role: "Sales head", team: 13, now: "12:00",
   focus: "Weekend site-visit push and 2 handovers",

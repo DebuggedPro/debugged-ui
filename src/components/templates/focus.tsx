@@ -41,9 +41,9 @@ export function TplFocus({ t, steps, done, toggle, tasks, setTaskStatus, results
   const [toasts, setToasts] = useState<TfxToast[]>([]);
   const [date, setDate] = useState<{ d: string; m: string }>({ d: "", m: "" });
   const load = useLoadProgress(0, 1100);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => typeof document !== "undefined" && document.documentElement.dataset.shot === "1");
   const userBox = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (load >= 100) { const id = setTimeout(() => setReady(true), 250); return () => clearTimeout(id); } }, [load]);
+  useEffect(() => { if (document.documentElement.dataset.shot === "1") { setReady(true); return; } if (load >= 100) { const id = setTimeout(() => setReady(true), 250); return () => clearTimeout(id); } }, [load]);
   useEffect(() => { const n = new Date(); setDate({ d: String(n.getDate()), m: n.toLocaleDateString("en-GB", { month: "short" }) }); }, []);
   useEffect(() => { if (!menu) return; const off = (e: PointerEvent) => { if (!userBox.current?.contains(e.target as Node)) setMenu(false); }; addEventListener("pointerdown", off); return () => removeEventListener("pointerdown", off); }, [menu]);
   const say = (text: string) => { const id = Date.now(); setToasts((x) => [...x.slice(-2), { id, text }]); setTimeout(() => setToasts((x) => x.filter((q) => q.id !== id)), 2600); };

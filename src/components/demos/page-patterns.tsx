@@ -133,3 +133,89 @@ function Account({ v }: { v: Variant }) {
   );
 }
 export function AccountSettingsPage() { return <Pair>{(v) => <Account v={v} />}</Pair>; }
+
+/* Website blocks */
+
+function Newsletter({ v }: { v: Variant }) {
+  return (
+    <div className="p-block">
+      <h3 className="p-block__h">{useOpt("Title", "A short letter")}</h3>
+      <p className="p-block__p">{useOpt("Subtitle", "One note a month. No offers, no noise.")}</p>
+      <Field v={v} label={useOpt("Email label", "Email")} hint={useOpt("Email hint", "Where should we send it?")} kind="email" />
+      <SaveButton v={v} onReq={() => {}} words={{ idle: useOpt("Button", "Join the list"), saving: "Joining", saved: "You're on the list" }} />
+    </div>
+  );
+}
+export function NewsletterPage() { return <Pair>{(v) => <Newsletter v={v} />}</Pair>; }
+
+function CookieBar({ v }: { v: Variant }) {
+  return (
+    <div className="p-block">
+      <h3 className="p-block__h">{useOpt("Title", "Cookies")}</h3>
+      <p className="p-block__p">{useOpt("Subtitle", "We use a few to keep you signed in, and one to see which pages help.")}</p>
+      <div className="p-sw-list">
+        <Sw v={v} label={useOpt("Switch 1", "Keep me signed in")} init />
+        <Sw v={v} label={useOpt("Switch 2", "Allow analytics")} init={false} />
+      </div>
+      <SaveButton v={v} onReq={() => {}} words={{ idle: useOpt("Button", "Save choice"), saving: "Saving", saved: "Choice saved" }} />
+    </div>
+  );
+}
+export function CookieNoticePage() { return <Pair>{(v) => <CookieBar v={v} />}</Pair>; }
+
+function SiteSearch({ v }: { v: Variant }) {
+  return (
+    <div className="p-block">
+      <h3 className="p-block__h">{useOpt("Title", "Search the site")}</h3>
+      <p className="p-block__p">{useOpt("Subtitle", "Look through guides, components and templates.")}</p>
+      <Field v={v} label={useOpt("Name label", "Search")} hint={useOpt("Name hint", "3 to 16 letters or numbers.")} kind="user" />
+      <Chips v={v} label={useOpt("Filter label", "Look in")} options={useOpt("Filters", "Guides, Components, Templates")} />
+      <SaveButton v={v} onReq={() => {}} words={{ idle: useOpt("Button", "Search"), saving: "Searching", saved: "Results ready" }} />
+    </div>
+  );
+}
+export function SiteSearchPage() { return <Pair>{(v) => <SiteSearch v={v} />}</Pair>; }
+
+/* Admin blocks */
+
+function Metrics({ v }: { v: Variant }) {
+  const stats = [split(useOpt("Stat 1", "12.4k, Sales")), split(useOpt("Stat 2", "86, Orders")), split(useOpt("Stat 3", "14, Waiting"))];
+  return (
+    <div className="p-block">
+      <h3 className="p-block__h">{useOpt("Title", "This week")}</h3>
+      <p className="p-block__p">{useOpt("Subtitle", "The numbers a team checks before the day starts.")}</p>
+      <Seg v={v} choices={split(useOpt("Views", "Today, Week, Month"))} initial={1} />
+      <div className="p-metrics">
+        {stats.map((pair, i) => <div key={i}><b>{pair[0] ?? ""}</b><span>{pair[1] ?? ""}</span></div>)}
+      </div>
+      <SaveButton v={v} onReq={() => {}} words={{ idle: useOpt("Button", "Export"), saving: "Exporting", saved: "File ready" }} />
+    </div>
+  );
+}
+export function MetricStripPage() { return <Pair>{(v) => <Metrics v={v} />}</Pair>; }
+
+function Approval({ v }: { v: Variant }) {
+  return (
+    <div className="p-block">
+      <h3 className="p-block__h">{useOpt("Title", "Needs a yes")}</h3>
+      <p className="p-block__p">{useOpt("Subtitle", "Tick what you have checked, then approve or send it back.")}</p>
+      <Checks v={v} allLabel={useOpt("Select all", "All checks")} />
+      <SaveButton v={v} onReq={() => {}} words={{ idle: useOpt("Button", "Approve"), saving: "Approving", saved: "Approved" }} />
+    </div>
+  );
+}
+export function ApprovalListPage() { return <Pair>{(v) => <Approval v={v} />}</Pair>; }
+
+function Staff({ v }: { v: Variant }) {
+  return (
+    <div className="p-block">
+      <h3 className="p-block__h">{useOpt("Title", "People")}</h3>
+      <p className="p-block__p">{useOpt("Subtitle", "Find someone by team, then by what they are doing.")}</p>
+      <Select v={v} initial={0} label={useOpt("Place label", "Team")} options={useOpt("Places", "Design|Product\nEngineering|Platform\nSupport|Inbox")} />
+      <Chips v={v} label={useOpt("Filter label", "Status")} options={useOpt("Filters", "Online, Away, Off")} />
+      <Field v={v} label={useOpt("Name label", "Name")} hint={useOpt("Name hint", "3 to 16 letters or numbers.")} kind="user" />
+      <SaveButton v={v} onReq={() => {}} words={{ idle: useOpt("Button", "Find"), saving: "Looking", saved: "List ready" }} />
+    </div>
+  );
+}
+export function StaffFilterPage() { return <Pair>{(v) => <Staff v={v} />}</Pair>; }

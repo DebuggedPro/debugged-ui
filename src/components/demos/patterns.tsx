@@ -86,3 +86,53 @@ export function AccountSettings(_: DemoProps) {
     </div>
   );
 }
+export function Newsletter(_: DemoProps) {
+  return (
+    <div className="d-form">
+      <Field v="filled" label="Email" value="maya@studio.com" />
+      <button type="button" className="d-btn filled sm">Join the list</button>
+    </div>
+  );
+}
+export function CookieNotice(_: DemoProps) {
+  return (
+    <div className="d-form">
+      <Sw v="filled" label="Keep me signed in" on block />
+      <Sw v="filled" label="Allow analytics" block />
+      <button type="button" className="d-btn filled sm">Save choice</button>
+    </div>
+  );
+}
+export function SiteSearch(_: DemoProps) {
+  return (
+    <div className="d-form">
+      <Field v="filled" label="Search" value="gallery" />
+      <Chips v="filled" label="Look in" opts={["Guides", "Parts", "Templates"]} init={[true, false, true]} />
+    </div>
+  );
+}
+export function MetricStrip(_: DemoProps) {
+  return (
+    <div className="d-form">
+      <span className="d-price">12.4k<small> sales</small></span>
+      <Seg v="filled" opts={["Today", "Week"]} initial={1} />
+    </div>
+  );
+}
+export function ApprovalList(_: DemoProps) {
+  return (
+    <div className="d-form">
+      <Sw v="filled" label="Budget checked" on block />
+      <Sw v="filled" label="Owner assigned" block />
+      <button type="button" className="d-btn filled sm">Approve</button>
+    </div>
+  );
+}
+export function StaffFilter(_: DemoProps) {
+  return (
+    <div className="d-form">
+      <Select v="filled" label="Team" opts={["Design", "Engineering"]} />
+      <Chips v="filled" label="Status" opts={["Online", "Away", "Off"]} init={[true, false, false]} />
+    </div>
+  );
+}

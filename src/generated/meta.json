@@ -4,7 +4,7 @@
    "framer-motion"
   ],
   "lines": 226,
-  "bytes": 14068,
+  "bytes": 14088,
   "media": false
  },
  "segmented-control": {
@@ -59,16 +59,16 @@
   "deps": [
    "framer-motion"
   ],
-  "lines": 221,
-  "bytes": 14189,
+  "lines": 233,
+  "bytes": 14545,
   "media": false
  },
  "range-slider": {
   "deps": [
    "framer-motion"
   ],
-  "lines": 174,
-  "bytes": 12001,
+  "lines": 176,
+  "bytes": 12118,
   "media": false
  },
  "hold-to-confirm": {
@@ -121,16 +121,16 @@
  },
  "web-loader": {
   "deps": [],
-  "lines": 150,
-  "bytes": 10331,
+  "lines": 163,
+  "bytes": 10803,
   "media": false
  },
  "site-loader": {
   "deps": [
    "framer-motion"
   ],
-  "lines": 355,
-  "bytes": 24928,
+  "lines": 368,
+  "bytes": 25400,
   "media": false
  },
  "magnetic-smear": {
@@ -138,7 +138,7 @@
    "framer-motion"
   ],
   "lines": 177,
-  "bytes": 12835,
+  "bytes": 12800,
   "media": true
  },
  "fire-cursor": {
@@ -152,7 +152,7 @@
    "framer-motion"
   ],
   "lines": 175,
-  "bytes": 12526,
+  "bytes": 12546,
   "media": false
  },
  "wave-preloader": {
@@ -206,15 +206,21 @@
    "framer-motion"
   ],
   "lines": 203,
-  "bytes": 15566,
+  "bytes": 15529,
   "media": true
+ },
+ "liquid-carousel": {
+  "deps": [],
+  "lines": 731,
+  "bytes": 49723,
+  "media": false
  },
  "sign-in": {
   "deps": [
    "framer-motion"
   ],
   "lines": 375,
-  "bytes": 26695,
+  "bytes": 26715,
   "media": false
  },
  "contact-form": {
@@ -222,7 +228,7 @@
    "framer-motion"
   ],
   "lines": 396,
-  "bytes": 28409,
+  "bytes": 28429,
   "media": false
  },
  "team-invite": {
@@ -230,7 +236,7 @@
    "framer-motion"
   ],
   "lines": 395,
-  "bytes": 28277,
+  "bytes": 28297,
   "media": false
  },
  "buy-box": {
@@ -246,7 +252,7 @@
    "framer-motion"
   ],
   "lines": 340,
-  "bytes": 23037,
+  "bytes": 23057,
   "media": false
  },
  "verify-code": {
@@ -254,7 +260,7 @@
    "framer-motion"
   ],
   "lines": 325,
-  "bytes": 21310,
+  "bytes": 21330,
   "media": false
  },
  "list-filters": {
@@ -270,7 +276,7 @@
    "framer-motion"
   ],
   "lines": 330,
-  "bytes": 21455,
+  "bytes": 21475,
   "media": false
  },
  "account-settings": {
@@ -278,7 +284,55 @@
    "framer-motion"
   ],
   "lines": 337,
-  "bytes": 23169,
+  "bytes": 23189,
+  "media": false
+ },
+ "newsletter": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 293,
+  "bytes": 19605,
+  "media": false
+ },
+ "cookie-notice": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 282,
+  "bytes": 18332,
+  "media": false
+ },
+ "site-search": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 376,
+  "bytes": 25897,
+  "media": false
+ },
+ "metric-strip": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 333,
+  "bytes": 21815,
+  "media": false
+ },
+ "approval-list": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 340,
+  "bytes": 23097,
+  "media": false
+ },
+ "staff-filter": {
+  "deps": [
+   "framer-motion"
+  ],
+  "lines": 480,
+  "bytes": 34530,
   "media": false
  }
 }

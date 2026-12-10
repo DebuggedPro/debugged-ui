@@ -18,8 +18,8 @@ export interface TplTable { title: string; cols: string[]; rows: TplRow[] }
 export interface TplChart { title: string; unit: string; labels: string[]; today: number[]; ref: number[]; refLabel: string; week: number[] }
 export interface TplIndustry {
   slug: string; name: string; blurb: string; icon: string; accent: string;
-  /** Default layout: the Xyroo board, or the dark Focus daily plan. The Appearance setting can override it. */
-  layout?: "xyroo" | "focus";
+  /** Default layout. Appearance can switch any template to another one. */
+  layout?: "xyroo" | "focus" | "ledger" | "queue" | "board" | "book";
   org: string; site: string; sites: string[]; role: string; team: number; now: string; focus: string;
   nav: string[]; kpis: TplKpi[]; routines: TplRoutine[]; tasks: TplTask[]; checks: TplCheck[];
   alerts: TplAlert[]; notes: TplNote[]; feed: TplFeed[]; table: TplTable; chart: TplChart;

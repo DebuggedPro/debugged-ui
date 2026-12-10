@@ -266,6 +266,16 @@ function SiteLoad({ v }) {
     return <FullScreenLoad v={v}/>;
 }
 function SiteLoaderPage() { return <Pair>{(v) => <SiteLoad v={v}/>}</Pair>; }
+function ink(ctx, text, x, y, font, color, o = {}) {
+    ctx.save();
+    ctx.font = font;
+    ctx.letterSpacing = o.track || "0px";
+    ctx.fillStyle = color;
+    ctx.textAlign = o.align || "left";
+    ctx.globalAlpha = o.alpha ?? 1;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+}
 const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
 .up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }

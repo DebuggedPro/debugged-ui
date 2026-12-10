@@ -3,7 +3,7 @@ import { tChart, tChecks, tAlerts, tFeed, tKpis, tList, tNotes, tSop, tTable, tT
 /* Care, industrial, field and local-business industries. */
 
 export const TPL_CLINIC: TplIndustry = {
-  slug: "healthcare-clinic", layout: "focus", name: "Healthcare clinic", blurb: "Patient flow, room readiness, infection control and triage.", accent: "#A9CDF5",
+  slug: "healthcare-clinic", layout: "queue", name: "Healthcare clinic", blurb: "Patient flow, room readiness, infection control and triage.", accent: "#A9CDF5",
   icon: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
   org: "CareFirst Clinic", site: "Indiranagar", sites: tList("Indiranagar, Whitefield, Tele-consults"), role: "Clinic manager", team: 19, now: "11:10",
   focus: "Flu vaccination drive, 60 slots",
@@ -61,7 +61,7 @@ export const TPL_CLINIC: TplIndustry = {
 };
 
 export const TPL_PHARMACY: TplIndustry = {
-  slug: "pharmacy", name: "Pharmacy", blurb: "Prescriptions, cold chain, expiry checks and controlled drugs.", accent: "#8FD3C1",
+  slug: "pharmacy", layout: "ledger", name: "Pharmacy", blurb: "Prescriptions, cold chain, expiry checks and controlled drugs.", accent: "#8FD3C1",
   icon: "M8.5 15.5 15.5 8.5M7 17a4.2 4.2 0 0 1 0-6l4-4a4.2 4.2 0 0 1 6 6l-4 4a4.2 4.2 0 0 1-6 0Z",
   org: "MedPlus Corner", site: "Jayanagar", sites: tList("Jayanagar, JP Nagar, Delivery hub"), role: "Pharmacist in charge", team: 8, now: "10:30",
   focus: "Monthly expiry sweep and insulin restock",
@@ -119,7 +119,7 @@ export const TPL_PHARMACY: TplIndustry = {
 };
 
 export const TPL_MANUFACTURING: TplIndustry = {
-  slug: "manufacturing", layout: "focus", name: "Manufacturing", blurb: "Shift start, OEE, quality holds, safety and maintenance.", accent: "#FFB38A",
+  slug: "manufacturing", layout: "board", name: "Manufacturing", blurb: "Shift start, OEE, quality holds, safety and maintenance.", accent: "#FFB38A",
   icon: "M3 20V10l5 3V10l5 3V6h4l1 14H3Z",
   org: "Precision Forge", site: "Chakan plant", sites: tList("Chakan plant, Line 1, Line 2, Paint shop"), role: "Plant manager", team: 120, now: "10:20",
   focus: "Ship 4,000 brake discs to Tata by 18:00",
@@ -236,7 +236,7 @@ export const TPL_LOGISTICS: TplIndustry = {
 };
 
 export const TPL_WAREHOUSE: TplIndustry = {
-  slug: "warehouse", name: "Warehouse", blurb: "Inbound, picking waves, cycle counts and dock safety.", accent: "#F4D35E",
+  slug: "warehouse", layout: "xyroo", name: "Warehouse", blurb: "Inbound, picking waves, cycle counts and dock safety.", accent: "#F4D35E",
   icon: "M3 8l9-5 9 5v8l-9 5-9-5V8Zm0 0 9 5 9-5M12 13v8",
   org: "Nexa Fulfilment", site: "Hoskote DC", sites: tList("Hoskote DC, Inbound dock, Returns cage"), role: "Warehouse manager", team: 85, now: "11:00",
   focus: "Wave 3 must ship before the 16:00 truck",
@@ -294,7 +294,7 @@ export const TPL_WAREHOUSE: TplIndustry = {
 };
 
 export const TPL_CONSTRUCTION: TplIndustry = {
-  slug: "construction", name: "Construction", blurb: "Toolbox talks, permits, concrete pours and site diary.", accent: "#FFB38A",
+  slug: "construction", layout: "book", name: "Construction", blurb: "Toolbox talks, permits, concrete pours and site diary.", accent: "#FFB38A",
   icon: "M4 17h16M5 17a7 7 0 0 1 14 0M10 10V6h4v4",
   org: "Bharat Infra", site: "Tower C, Kharadi", sites: tList("Tower C Kharadi, Metro package 4, Villa site"), role: "Site manager", team: 140, now: "09:50",
   focus: "Slab pour on level 14 at 13:00",
@@ -411,7 +411,7 @@ export const TPL_SCHOOL: TplIndustry = {
 };
 
 export const TPL_GYM: TplIndustry = {
-  slug: "gym-fitness", name: "Gym / Fitness", blurb: "Open-up checks, classes, PT sessions and member follow-ups.", accent: "#F5B9C4",
+  slug: "gym-fitness", layout: "xyroo", name: "Gym / Fitness", blurb: "Open-up checks, classes, PT sessions and member follow-ups.", accent: "#F5B9C4",
   icon: "M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12",
   org: "Pulse Fitness", site: "Koramangala", sites: tList("Koramangala, HSR Layout, Online classes"), role: "Club manager", team: 15, now: "10:30",
   focus: "Membership drive: 20 trials booked",
@@ -469,7 +469,7 @@ export const TPL_GYM: TplIndustry = {
 };
 
 export const TPL_SALON: TplIndustry = {
-  slug: "salon-spa", name: "Salon / Spa", blurb: "Bookings, station hygiene, therapist schedule and retail.", accent: "#CDBEF6",
+  slug: "salon-spa", layout: "book", name: "Salon / Spa", blurb: "Bookings, station hygiene, therapist schedule and retail.", accent: "#CDBEF6",
   icon: "M6 7m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M6 17m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8 8l12 9M8 16 20 7",
   org: "Lotus Salon & Spa", site: "Bandra", sites: tList("Bandra, Juhu, Home services"), role: "Salon manager", team: 11, now: "12:20",
   focus: "Bridal party of 5 from 14:00",
@@ -527,7 +527,7 @@ export const TPL_SALON: TplIndustry = {
 };
 
 export const TPL_AUTO: TplIndustry = {
-  slug: "auto-dealership", name: "Auto dealership", blurb: "Showroom, test drives, service bay and deliveries.", accent: "#9DB7FF",
+  slug: "auto-dealership", layout: "queue", name: "Auto dealership", blurb: "Showroom, test drives, service bay and deliveries.", accent: "#9DB7FF",
   icon: "M5 16h14M4 16v-4l2-5h12l2 5v4M7 18m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M17 18m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0",
   org: "Explicit Cars", site: "Andheri showroom", sites: tList("Andheri showroom, Service centre, Used cars"), role: "Dealer principal", team: 38, now: "11:30",
   focus: "6 deliveries and a weekend test-drive event",
@@ -585,7 +585,7 @@ export const TPL_AUTO: TplIndustry = {
 };
 
 export const TPL_AGRI: TplIndustry = {
-  slug: "agriculture", name: "Agriculture", blurb: "Irrigation, crop scouting, harvest logs and pack-house.", accent: "#B5D8A6",
+  slug: "agriculture", layout: "ledger", name: "Agriculture", blurb: "Irrigation, crop scouting, harvest logs and pack-house.", accent: "#B5D8A6",
   icon: "M12 21V11M12 11C12 6 8 4 4 4c0 5 3 7 8 7Zm0 0c0-4 3-6 8-6 0 4-3 6-8 6Z",
   org: "Sahyadri Greens", site: "Nashik farms", sites: tList("Nashik farms, Pack-house, Nursery"), role: "Farm manager", team: 52, now: "09:30",
   focus: "Grape harvest, block 4 and 5",

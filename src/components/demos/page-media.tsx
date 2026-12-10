@@ -274,9 +274,9 @@ export function GlassTabBarPage() {
 
 /* ================= Magnetic Smear: cards lean after the pointer and smear while they move ================= */
 const SMEAR = [
-  { src: "/media/highland.jpg", title: "Highland Escape", place: "Scottish Highlands" },
-  { src: "/media/alpine.jpg", title: "Alpine Morning", place: "Dolomites, Italy" },
-  { src: "/media/bali.jpg", title: "Bali Bliss", place: "Uluwatu Beach, Bali" },
+  { src: "/media/highland.jpg", title: "Above the Clouds", place: "Unsplash" },
+  { src: "/media/alpine.jpg", title: "High Peaks", place: "Unsplash" },
+  { src: "/media/bali.jpg", title: "Lake Temple", place: "Bali" },
 ];
 function SmearCard({ pic, live, dark }: { pic: (typeof SMEAR)[number]; live: boolean; dark: boolean }) {
   const x = useMotionValue(0), y = useMotionValue(0);
@@ -333,8 +333,8 @@ function MiniSeg({ opts, on, set }: { opts: string[]; on: number; set: (n: numbe
 export function LiquidGalleryPage() {
   const shape = useOpt<string>("Shape", "Square"), radius = useOpt("Rounded corners", 28), edge = useOpt("Thickness of the glass edge", 1), split = useOpt("Colour split when moving fast", 1);
   const bounce = useOpt("Bounce when it settles", 0.35), every = useOpt("Plays by itself every", 0), dropOn = useFlag("Glass drop under the pointer", true), dropSize = useOpt("Size of the drop", 150);
-  const pics = [1, 2, 3].map((n, k) => ({ src: useOpt(`Picture ${n}`, ["/media/highland.jpg", "/media/alpine.jpg", "/media/bali.jpg"][k]), title: useOpt(`Title ${n}`, ["Highland Escape", "Alpine Morning", "Island Calm"][k]) })); // eslint-disable-line react-hooks/rules-of-hooks
-  const places = ["Scottish Highlands, Scotland", "Dolomites, Italy", "Ubud, Bali"];
+  const pics = [1, 2, 3].map((n, k) => ({ src: useOpt(`Picture ${n}`, ["/media/highland.jpg", "/media/alpine.jpg", "/media/bali.jpg"][k]), title: useOpt(`Title ${n}`, ["Above the Clouds", "High Peaks", "Lake Temple"][k]) })); // eslint-disable-line react-hooks/rules-of-hooks
+  const places = ["Unsplash", "Unsplash", "Bali"];
   const k = useSpeed();
   const [i, setI] = useState(0);
   const [next, setNext] = useState<{ to: number; dir: 1 | -1 } | null>(null);

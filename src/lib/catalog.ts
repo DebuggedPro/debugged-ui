@@ -16,6 +16,18 @@ export const ITEMS: Item[] = [
     "note": "Drag the picture sideways, slowly and then fast. Or use the arrows."
   },
   {
+    "id": "liquid-carousel",
+    "num": "44",
+    "name": "Liquid Lens Carousel",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "A row of cards that slides through a soft lens. In the middle the cards are flat and sharp. Towards the sides the lens pulls them outwards and flares them taller, soft and faintly split into colour, like the curved edge of thick glass. Drag or flick the row and the lens leans with your speed, ripples, and settles.",
+    "summary": "Cards slide through a liquid lens that stretches and flares them at the edges.",
+    "note": "Drag the row and let go: it keeps your speed, then settles on a card. Click a card to bring it to the middle."
+  },
+  {
     "id": "wave-preloader",
     "num": "20",
     "name": "Wave Preloader",
@@ -434,6 +446,78 @@ export const ITEMS: Item[] = [
     "lead": "A display name and the emails someone wants. Flip a switch and it takes effect at once. Save confirms in the button, without the page jumping.",
     "summary": "A name, notification switches and a button that saves them.",
     "note": "Change the name, flip a switch, then press Save settings."
+  },
+  {
+    "id": "newsletter",
+    "num": "38",
+    "name": "Newsletter",
+    "category": "Forms",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "The small form at the end of a page. An email, and a button that confirms when someone joins the list.",
+    "summary": "An email field and a button that joins a list.",
+    "note": "Type an email, then press Join the list."
+  },
+  {
+    "id": "cookie-notice",
+    "num": "39",
+    "name": "Cookie Notice",
+    "category": "Forms",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "The choice at the bottom of a site. Keep the session, allow analytics or not, and save it in the button.",
+    "summary": "Two switches and a button that saves a cookie choice.",
+    "note": "Flip a switch, then press Save choice."
+  },
+  {
+    "id": "site-search",
+    "num": "40",
+    "name": "Site Search",
+    "category": "Navigation",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "A search for a website. Type a short query, choose where to look, and the button confirms when the results are ready.",
+    "summary": "A search field, topic chips and a button.",
+    "note": "Choose two topics side by side and watch them join. Then press Search."
+  },
+  {
+    "id": "metric-strip",
+    "num": "41",
+    "name": "Metric Strip",
+    "category": "Navigation",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "The top of an admin dashboard. Today, this week or this month, three numbers, and a button that exports them.",
+    "summary": "A period switch, three numbers and an export button.",
+    "note": "Switch the period, then press Export."
+  },
+  {
+    "id": "approval-list",
+    "num": "42",
+    "name": "Approval List",
+    "category": "Forms",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "The screen where a request waits. Tick the checks, choose what happens next, and the button confirms the decision.",
+    "summary": "Checks, a choice and a button that approves.",
+    "note": "Tick the checks, choose a decision, then press Approve."
+  },
+  {
+    "id": "staff-filter",
+    "num": "43",
+    "name": "Staff Filter",
+    "category": "Navigation",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "Find someone on a team. Pick the team, filter by status, type a short name, and the button brings the list.",
+    "summary": "A team select, status chips, a name and a button.",
+    "note": "Pick a team, choose a status, then press Find."
   }
 ];
 export const byId = (id: string) => ITEMS.find((i) => i.id === id);

@@ -36,9 +36,9 @@ function optsToVars(o: Opts): Record<string, string> {
 
 /* ================= Magnetic Smear: cards lean after the pointer and smear while they move ================= */
 const SMEAR = [
-  { src: "/media/highland.jpg", title: "Highland Escape", place: "Scottish Highlands" },
-  { src: "/media/alpine.jpg", title: "Alpine Morning", place: "Dolomites, Italy" },
-  { src: "/media/bali.jpg", title: "Bali Bliss", place: "Uluwatu Beach, Bali" },
+  { src: "/media/highland.jpg", title: "Above the Clouds", place: "Unsplash" },
+  { src: "/media/alpine.jpg", title: "High Peaks", place: "Unsplash" },
+  { src: "/media/bali.jpg", title: "Lake Temple", place: "Bali" },
 ];
 
 function SmearCard({ pic, live, dark }: { pic: (typeof SMEAR)[number]; live: boolean; dark: boolean }) {

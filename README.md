@@ -1,111 +1,108 @@
-# DUI
+# DUI: React interface components you can copy
 
-Interfaces you can feel. A component library for websites and admin screens, built with shaders, springs, and physics. Copy a component and ship it.
+DUI is a component library for websites and admin dashboards. The pieces are built with liquid glass, springs, shaders and physics. Open one, tune it, and copy the code into a React app. Or start from a daily dashboard for one of 21 industries.
 
-By [Nitin Kanish](https://github.com/nitinkanish). Contact: [nitin.kanish@debugged-pro.com](mailto:nitin.kanish@debugged-pro.com).
+Live site: [dui.nkdebugged.workers.dev](https://dui.nkdebugged.workers.dev)
 
-Stack: Next.js 15 (App Router) + TypeScript + Tailwind CSS 4 + Framer Motion. Fonts: Manrope and Geist Mono through `next/font/google`.
+By [Nitin Kanish](https://github.com/nitinkanish). Contact: [nitin.kanish@debugged-pro.com](mailto:nitin.kanish@debugged-pro.com). Source: [github.com/DebuggedPro/debugged-ui](https://github.com/DebuggedPro/debugged-ui).
+
+Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4 and Framer Motion. Fonts: Manrope and Geist Mono.
+
+## See it
+
+![DUI home page. The headline reads Interfaces you can feel, with live switch, slider, stepper and hold-to-confirm widgets on a dark field.](docs/screenshots/home.jpg)
+
+![The component library. Cards show Liquid Gallery, Liquid Lens Carousel, Wave Preloader, Magnetic Smear, Fire Cursor and Web Loader.](docs/screenshots/library.jpg)
+
+![Liquid Lens Carousel. Halden Architects is sharp in the centre while the cards on either side bend, flare and blur like thick glass.](docs/screenshots/liquid-carousel.jpg)
+
+![Templates index. Real screenshots of the SaaS Focus plan, the e-commerce ledger, the retail board, the restaurant morning board, the hotel day book and the clinic queue.](docs/screenshots/templates.jpg)
+
+## What's in it
+
+- **43 components** in eight groups: Effects, Loaders and feedback, Actions, Forms, Navigation, Overlays, Website and Admin.
+- **21 industry dashboards**, each with its own day of work. Six layouts: Ledger, Queue, Board, Book, Xyroo and Focus. Appearance can switch the layout of any industry.
+- A docs site with live preview, a settings panel, copy-paste source in TypeScript or JavaScript, and a Sandpack editor.
+- A shadcn-compatible registry and an `llms.txt` index for AI tools.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev            # http://localhost:3000
-# or a production build
-npm run build && npm start
+npm run build          # static export
 npm run lint
 ```
+
+`npm run gen` runs before `dev` and `build`. It writes one self-contained source file per component and per template.
 
 ## Pages
 
 | Route | What it is |
 |---|---|
-| `/` | Home: sticky hero with the WebGL dot field, spring widgets, the fire call to action, then the component library (search with `/`, filter, like, share), a stats strip, a live Customize showcase, category cards, the one-command install and a call to action. |
-| `/components` | Every component grouped into seven categories, with New only and Favourites filters. |
-| `/component` | An unknown component shows “That component was not found”. `?c=<id>` redirects to `/component/<id>`. |
-| `/component/<id>` | Docs-style page in the sidebar shell. **Preview** (live stage, desktop/phone width, replay, a Customize panel generated from the component's settings, Reset), **Code** (CLI or manual install for npm/pnpm/yarn/bun, a usage snippet and the full source that follow your Customize values, TS or JS), **Live editor** (Sandpack, edit and run in the browser, open in CodeSandbox), then the props table, dependencies, related components and Copy for AI. Shortcuts: C copies the configured code, R resets. |
-| `/templates` | Daily SOP dashboard templates for 21 industries, with a preview card for each. |
-| `/templates/<slug>` | A live dashboard with Appearance settings (Light, Dark or System, colour themes, accent, density, corners) and Copy code. |
-| `/docs`, `/docs/<page>` | Introduction, Installation, Usage and theming, CLI/registry/AI, Live playground, Loaders, Templates, Appearance and themes, Contributing, FAQ, Changelog and Favourites, with an on-page table of contents and Copy page. |
-| `/r/<id>.json`, `/r/registry.json`, `/llms.txt` | Generated shadcn registry items and an index for AI tools. |
-| (everywhere) | ⌘K / Ctrl-K search across components, categories, templates and docs sections; site light/dark toggle; TS/JS and package-manager preferences saved in the browser. |
-| any other path | A custom 404 page. |
-| (overlay) | The “Get early access” waitlist, opened from the nav and the call-to-action buttons. |
+| `/` | Home. A sticky hero, the component library, and the install call to action. |
+| `/components` | Every component, grouped, with search, New and Favourites. |
+| `/component/<id>` | Preview, Code and Live editor. Shortcuts: C copies the configured code, R resets. |
+| `/templates` | The 21 industry dashboards. Each card is a screenshot of that template. |
+| `/templates/<slug>` | The live dashboard, with Appearance (theme, accent, density, corners, layout) and Copy code. |
+| `/docs` | Installation, usage, the registry, loaders, templates, appearance, FAQ and changelog. |
+| `/r/<id>.json` | Generated shadcn registry item. |
+| `/sitemap.xml`, `/robots.txt`, `/llms.txt` | Index files for search engines and AI tools. |
+
+Search with ⌘K or Ctrl-K across components, templates and docs. An unknown path shows a custom 404.
 
 ## Components
 
-| Route | Name | Category |
-|---|---|---|
-| `/component/liquid-gallery` | Liquid Gallery | Media |
-| `/component/wave-preloader` | Wave Preloader | Feedback |
-| `/component/magnetic-smear` | Magnetic Smear | Effects |
-| `/component/fire-cursor` | Fire Cursor | Effects |
-| `/component/web-loader` | Web Loader | Feedback |
-| `/component/site-loader` | Site Loader (full-screen preloader, spinners, skeletons) | Feedback |
-| `/component/glass-tab-bar` | Glass Tab Bar | Navigation |
-| `/component/smart-field` | Smart Field | Forms |
-| `/component/carousel` | Carousel | Navigation |
-| `/component/dialog` | Dialog | Overlays |
-| `/component/toast` | Toast | Feedback |
-| `/component/action-button` | Action Button | Actions |
-| `/component/segmented-control` | Segmented Control | Actions |
-| `/component/password-field` | Password Field | Forms |
-| `/component/tabs` | Tabs | Navigation |
-| `/component/switch` | Switch | Actions |
-| `/component/accordion` | Accordion | Navigation |
-| `/component/range-slider` | Range Slider | Forms |
-| `/component/hold-to-confirm` | Hold-to-Confirm Button | Actions |
-| `/component/quantity-stepper` | Quantity Stepper | Actions |
-| `/component/merging-chips` | Merging Chips | Forms |
-| `/component/popover` | Popover | Overlays |
-| `/component/select` | Dropdown Select | Forms |
-| `/component/otp` | OTP Code Input | Forms |
-| `/component/checkbox-radio` | Checkbox and Radio | Forms |
-| `/component/command-menu` | Search Command Menu | Navigation |
-| `/component/tooltip` | Tooltip | Overlays |
-| `/component/sign-in` | Sign In | Forms |
-| `/component/contact-form` | Contact Form | Forms |
-| `/component/team-invite` | Team Invite | Forms |
-| `/component/buy-box` | Buy Box | Actions |
-| `/component/checkout` | Checkout | Forms |
-| `/component/verify-code` | Verify Code | Forms |
-| `/component/list-filters` | List Filters | Navigation |
-| `/component/plan-picker` | Plan Picker | Actions |
-| `/component/account-settings` | Account Settings | Forms |
+| Group | Components |
+|---|---|
+| Effects | Liquid Lens Carousel, Liquid Gallery, Magnetic Smear, Fire Cursor |
+| Loaders and feedback | Wave Preloader, Web Loader, Site Loader, Toast |
+| Actions | Action Button, Segmented Control, Switch, Hold-to-Confirm, Quantity Stepper |
+| Forms | Smart Field, Password Field, Range Slider, Merging Chips, Dropdown Select, OTP, Checkbox and Radio |
+| Navigation | Glass Tab Bar, Carousel, Tabs, Accordion, Search Command Menu |
+| Overlays | Dialog, Popover, Tooltip |
+| Website | Sign In, Contact Form, Newsletter, Site Search, Cookie Notice, Buy Box, Checkout, Verify Code, Plan Picker |
+| Admin | Team Invite, List Filters, Staff Filter, Metric Strip, Approval List, Account Settings |
 
-Sign in, contact, invite, checkout, verify, filters, plans, buy box, and account settings are compositions of the existing controls, so the same pieces can build a site page or an admin screen.
+Website and Admin blocks are compositions of the same controls, so one set of pieces can build a marketing page or an admin screen.
 
 ## Copy code
 
-`npm run gen` (also run automatically before `dev` and `build`) reads the page components in `src/components/demos/page-*.tsx` plus `page.css`, and writes one self-contained TSX file per component to `src/generated/sources/<id>.tsx.txt`. Copy code fills in the chosen look (Filled or Bordered) and every sidebar setting you changed. The copied file needs only `react` and `framer-motion`.
+Copy code fills in the look you picked (Filled or Bordered) and every setting you changed. The file needs `react` and, for the animated pieces, `framer-motion`. The Liquid Lens Carousel is self-contained WebGL and does not need an extra package.
 
-Shape and colour settings become CSS variables on the stage. The rest are read by the components through a settings context. Every copied component takes `variant` and `opts` props, so the usage snippet on the Code tab is real. `npm run gen` also writes a JavaScript copy (`<id>.jsx.txt`), `src/generated/meta.json`, a shadcn registry item per component at `public/r/<id>.json` plus `public/r/registry.json`, and `public/llms.txt`.
-
-### Install from the registry
+Install one component from the registry:
 
 ```bash
-npx shadcn@latest add https://dui.example.com/r/switch.json
+npx shadcn@latest add https://dui.nkdebugged.workers.dev/r/switch.json
 ```
 
-**The site URL is a placeholder.** Set `SITE_URL` in `src/lib/site.ts` to the real domain before you deploy; the registry files, install commands and llms.txt all read it. `GITHUB_URL` in the same file sets the top-bar GitHub link.
+`SITE_URL` in `src/lib/site.ts` is the origin used by those install commands, the registry and `llms.txt`.
 
-## Templates and docs
+## Templates
 
-`/templates` has a daily SOP dashboard for each of 21 industries: SaaS / IT ops, e-commerce, retail, restaurant, hotel, healthcare clinic, pharmacy, manufacturing, logistics / fleet, warehouse, construction, real estate, fintech / banking, school, HR, CRM / sales, marketing agency, gym, salon / spa, auto dealership and agriculture. They share one shell (`src/components/templates/sop.tsx`) built from DUI components, with two layouts: **Xyroo** (the warm board) and **Focus** (`focus.tsx`, a dark daily plan with a timeline, glowing widgets and many DUI components). SaaS / IT ops, CRM / sales, marketing agency, healthcare clinic, manufacturing, logistics / fleet and school open in Focus by default, and Appearance › Layout switches any template, so each industry is only data (`data-ops.tsx`, `data-field.tsx`, typed by `model.tsx`). Appearance settings are CSS variables applied before the first paint (`theme.tsx`, `look.tsx`). `npm run gen` also writes one copy-paste file per template to `src/generated/templates/<slug>.tsx.txt`.
+Each industry is data (`data-ops.tsx`, `data-field.tsx`) drawn by one of six frames (`frames.tsx`):
 
-Read the full guide at `/docs` (pages in `src/content/docs/`, navigation in `src/lib/docs.ts`): Site Loader props and usage, the templates, the Focus layout and their data model, adding or customising an industry, the theme tokens and adding a theme, and how to copy a template.
+| Layout | Feels like | Opens on |
+|---|---|---|
+| Focus | A dark daily plan | SaaS / IT ops, logistics, school |
+| Ledger | A column of numbers | E-commerce, pharmacy, fintech, agriculture |
+| Board | Cards across columns | Retail, manufacturing, HR |
+| Book | A day book | Hotel, construction, marketing agency, salon |
+| Queue | A line of work | Clinic, real estate, CRM, auto dealership |
+| Xyroo | A warm morning board | Restaurant, warehouse, gym |
 
-## How the animations are built
+Appearance settings are CSS variables, applied before the first paint. `npm run gen` also writes one copy-paste file per template.
 
-- **Hero dot field** (`src/components/DotField.tsx`): a custom WebGL fragment shader. It draws dots, lines, or mesh, has a cursor lens, pushes away from the panels, and adds waves and a pulse ring from the Hold widget. The density stepper uses cells of 28/22/17/13/10. The light switch flips `data-up-theme`.
-- **Widgets** (`Hero.tsx`): spring physics run in rAF, with pointer drag and a gravity toggle. On phones they sit in a 2-column grid.
-- **Scroll hand-over**: the hero is sticky inside a wrapper of height H + 0.7·VH. As you scroll, it fades, scales by `1 − 0.04e`, and moves up 28px. The library rises 56px as it fades in, and the nav turns frosted (`upn--solid`).
-- **Fire call to action** (`FireButton.tsx`): a canvas particle system behind the button on hover, with an optional crackle sound through WebAudio.
-- **Logo**: the DUI monogram only. On hover the dot bounces and the letters flex with the `upl-dot` and `upl-wave` keyframes.
-- **Cards, chips, buttons**: CSS transitions on the `--up-ease` curve, `cubic-bezier(.3,1.35,.5,1)`.
-- **Waitlist modal and component demos**: Framer Motion springs and `layoutId` markers (tabs, segmented control, radio, command menu). The Liquid Gallery uses SVG feTurbulence and feDisplacementMap. Fire Cursor, Wave Preloader, and Web Loader use canvas.
+## How the motion is built
+
+- **Hero dot field**: a WebGL fragment shader. Dots, lines or mesh, a cursor lens, and a pulse from the Hold widget.
+- **Hero widgets**: spring physics on a pointer drag, with a gravity toggle.
+- **Liquid Lens Carousel**: cards slide under a WebGL lens that stays clear in the middle and bends, flares and colour-splits at the sides. A drag keeps its speed and settles on a spring.
+- **Liquid Gallery**: SVG turbulence and displacement along the edge between two pictures.
+- **Fire Cursor, Wave Preloader, Web Loader**: canvas.
+- **Fire call to action**: canvas particles, with an optional crackle through Web Audio.
+- **Small controls**: Framer Motion springs, and CSS transitions on `cubic-bezier(.3, 1.35, .5, 1)`.
 
 ## Notes
 
-- The waitlist has no backend. The form shows a success message in the browser. The waitlist count is fixed in the code, and the “here now” count is simulated.
-- Images, the logo, the favicon, and the social preview live in `public/`.
+The waitlist form confirms in the browser. It has no backend. The logo, favicon and social preview live in `public/brand/`.

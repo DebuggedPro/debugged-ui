@@ -1,9 +1,10 @@
 // Site-wide constants for the docs app. Pure data, safe to import anywhere.
 import { ITEMS, type Item } from "./catalog";
 
-/** Public origin of the deployed site. Placeholder: change it to the real domain before launch.
- *  It is used in the shadcn install commands, the registry JSON and llms.txt (scripts/gen-sources.mjs reads it too). */
-export const SITE_URL = "https://dui.example.com";
+/** Public origin of the deployed site.
+ *  Used in the shadcn install commands, the registry JSON, llms.txt, the sitemap and social cards.
+ *  scripts/gen-sources.mjs reads this string too. */
+export const SITE_URL = "https://dui.nkdebugged.workers.dev";
 export const GITHUB_URL = "https://github.com/nitinkanish";
 export const AUTHOR = "Nitin Kanish";
 

@@ -10,17 +10,17 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4 and Framer Motion. Fo
 
 ## See it
 
-![DUI home page. The headline reads Interfaces you can feel, with live switch, slider, stepper and hold-to-confirm widgets on a dark field.](docs/screenshots/home.jpg)
+![DUI home. The headline reads Made to be taken apart. Live widgets sit on the right, and the page credits Nitin Kanish and Debugged Pro.](docs/screenshots/home.jpg)
 
-![The component library. Cards show Liquid Gallery, Liquid Lens Carousel, Wave Preloader, Magnetic Smear, Fire Cursor and Web Loader.](docs/screenshots/library.jpg)
+![The component library. Search sits above 55 components. The first cards are the Liquid, Solid, Gaseous, Vapor, Texture and Moisture galleries.](docs/screenshots/library.jpg)
 
 ![Liquid Lens Carousel. Halden Architects is sharp in the centre while the cards on either side bend, flare and blur like thick glass.](docs/screenshots/liquid-carousel.jpg)
 
-![Templates index. Real screenshots of the SaaS Focus plan, the e-commerce ledger, the retail board, the restaurant morning board, the hotel day book and the clinic queue.](docs/screenshots/templates.jpg)
+![Templates index. Real screenshots of the SaaS Focus plan, the e-commerce ledger and the retail board.](docs/screenshots/templates.jpg)
 
 ## What's in it
 
-- **43 components** in eight groups: Effects, Loaders and feedback, Actions, Forms, Navigation, Overlays, Website and Admin.
+- **55 components** in eight groups: Effects, Loaders and feedback, Actions, Forms, Navigation, Overlays, Website and Admin.
 - **21 industry dashboards**, each with its own day of work. Six layouts: Ledger, Queue, Board, Book, Xyroo and Focus. Appearance can switch the layout of any industry.
 - A docs site with live preview, a settings panel, copy-paste source in TypeScript or JavaScript, and a Sandpack editor.
 - A shadcn-compatible registry and an `llms.txt` index for AI tools.
@@ -55,7 +55,7 @@ Search with ⌘K or Ctrl-K across components, templates and docs. An unknown pat
 
 | Group | Components |
 |---|---|
-| Effects | Liquid Lens Carousel, Liquid Gallery, Magnetic Smear, Fire Cursor |
+| Effects | Liquid, Solid, Gaseous, Vapor, Texture and Moisture lens carousels and galleries, Magnetic Smear, Fire Cursor, Water Cursor, Ice Cursor |
 | Loaders and feedback | Wave Preloader, Web Loader, Site Loader, Toast |
 | Actions | Action Button, Segmented Control, Switch, Hold-to-Confirm, Quantity Stepper |
 | Forms | Smart Field, Password Field, Range Slider, Merging Chips, Dropdown Select, OTP, Checkbox and Radio |

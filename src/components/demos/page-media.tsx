@@ -76,6 +76,153 @@ export function FireCursorPage() {
   );
 }
 
+/* ================= Water Cursor: droplets fall and ripples spread from the pointer ================= */
+export function WaterCursorPage() {
+  const ring = useOpt("Ring size", 18), droplets = useOpt("Droplets", 140), refl = useOpt("Glass reflection", 0.35), hide = useFlag("Hide the normal cursor", true);
+  const cv = useRef<HTMLCanvasElement>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const ptr = useRef({ x: 0, y: 0, px: 0, py: 0, in: false });
+  const cfg = useRef({ ring, droplets, refl });
+  cfg.current = { ring, droplets, refl };
+  useEffect(() => {
+    const c = cv.current!, ctx = c.getContext("2d")!;
+    type D = { x: number; y: number; vx: number; vy: number; l: number; m: number; r: number };
+    const drops: D[] = [];
+    const rings: { x: number; y: number; l: number; m: number }[] = [];
+    let raf = 0, last = performance.now(), heat = 0, since = 1;
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now; since += dt;
+      const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      const p = ptr.current, R = cfg.current.ring;
+      heat += ((p.in ? 1 : 0) - heat) * Math.min(1, dt * 8);
+      if (p.in) {
+        const dx = p.x - p.px, dy = p.y - p.py, dist = Math.hypot(dx, dy);
+        if (since > 0.08) { rings.push({ x: p.x, y: p.y, l: 0, m: 0.85 }); since = 0; if (rings.length > 14) rings.shift(); }
+        const budget = cfg.current.droplets;
+        const n = Math.min(16, 3 + dist * 0.15);
+        for (let i = 0; i < n && drops.length < budget; i++) {
+          const a = Math.random() * Math.PI * 2;
+          drops.push({ x: p.x + Math.cos(a) * R * Math.random(), y: p.y + Math.sin(a) * R * 0.4, vx: Math.cos(a) * (10 + dist * 0.4) + dx * 0.4, vy: 16 + Math.random() * 36 + Math.abs(dy) * 0.3, l: 0, m: 0.55 + Math.random() * 0.55, r: 2.4 + Math.random() * 3.4 });
+        }
+        p.px = p.x; p.py = p.y;
+      }
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const q = rings[i]; q.l += dt; if (q.l > q.m) { rings.splice(i, 1); continue; }
+        const k = 1 - q.l / q.m;
+        ctx.strokeStyle = `rgba(150,214,255,${0.55 * k})`; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(q.x, q.y, 6 + q.l * (40 + R), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const q = drops[i]; q.l += dt; if (q.l > q.m) { drops.splice(i, 1); continue; }
+        q.vy += 140 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.99;
+        const k = 1 - q.l / q.m;
+        const g = ctx.createRadialGradient(q.x - q.r * 0.2, q.y - q.r * 0.3, 0, q.x, q.y, q.r * 1.4);
+        g.addColorStop(0, `rgba(245,252,255,${0.9 * k})`);
+        g.addColorStop(0.35, `rgba(90,186,255,${0.75 * k})`);
+        g.addColorStop(1, "rgba(16,70,160,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(q.x, q.y, q.r * 0.62, q.r * 1.15, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+      const cd = card.current;
+      if (cd) { const ar = area.current!.getBoundingClientRect(), cr = cd.getBoundingClientRect();
+        cd.style.setProperty("--fx", `${p.x - (cr.left - ar.left)}px`); cd.style.setProperty("--fy", `${p.y - (cr.top - ar.top)}px`); cd.style.setProperty("--fa", String(heat * cfg.current.refl)); }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const move = (e: React.PointerEvent) => { const r = area.current!.getBoundingClientRect(); const p = ptr.current; p.x = e.clientX - r.left; p.y = e.clientY - r.top; if (!p.in) { p.px = p.x; p.py = p.y; } p.in = true; };
+  return (
+    <div className="p-water" ref={area} onPointerMove={move} onPointerEnter={move} onPointerLeave={() => { ptr.current.in = false; }} style={{ cursor: hide ? "none" : undefined }}>
+      <div className="p-water__card" ref={card}>
+        <b>Play with water</b>
+        <p>Move slowly and a ripple opens. Flick across the glass and the droplets splash, then fall.</p>
+        <div className="p-water__row"><button type="button" className="p-water__btn">Dive in</button><button type="button" className="p-water__btn line">Stay dry</button></div>
+      </div>
+      <canvas ref={cv} aria-hidden="true" />
+    </div>
+  );
+}
+
+/* ================= Ice Cursor: crystals tumble away from the pointer and a frost mist settles ================= */
+export function IceCursorPage() {
+  const ring = useOpt("Ring size", 16), crystals = useOpt("Crystals", 90), refl = useOpt("Glass reflection", 0.4), hide = useFlag("Hide the normal cursor", true);
+  const cv = useRef<HTMLCanvasElement>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const ptr = useRef({ x: 0, y: 0, px: 0, py: 0, in: false });
+  const cfg = useRef({ ring, crystals, refl });
+  cfg.current = { ring, crystals, refl };
+  useEffect(() => {
+    const c = cv.current!, ctx = c.getContext("2d")!;
+    type S = { x: number; y: number; vx: number; vy: number; l: number; m: number; r: number; rot: number; spin: number; mist: boolean };
+    const shards: S[] = [];
+    let raf = 0, last = performance.now(), heat = 0;
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      const p = ptr.current, R = cfg.current.ring;
+      heat += ((p.in ? 1 : 0) - heat) * Math.min(1, dt * 6);
+      if (p.in) {
+        const dx = p.x - p.px, dy = p.y - p.py, dist = Math.hypot(dx, dy);
+        const cap = cfg.current.crystals;
+        for (let i = 0; i < 6; i++) {
+          const a = -Math.PI / 2 + (i / 6) * Math.PI * 2;
+          ctx.fillStyle = `rgba(230,246,255,${0.35 + heat * 0.4})`;
+          ctx.fillRect(p.x + Math.cos(a) * R - 1.2, p.y + Math.sin(a) * R - 1.2, 2.4, 2.4);
+        }
+        const n = Math.min(10, 2 + dist * 0.12);
+        for (let i = 0; i < n && shards.length < cap; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const mist = Math.random() < 0.28;
+          shards.push({ x: p.x + Math.cos(a) * R * 0.3, y: p.y + Math.sin(a) * R * 0.3, vx: Math.cos(a) * (8 + dist * 0.25), vy: Math.sin(a) * 8 + 10, l: 0, m: mist ? 0.7 : 0.9 + Math.random() * 0.6, r: mist ? 10 + Math.random() * 8 : 3 + Math.random() * 4, rot: a, spin: (Math.random() - 0.5) * 5, mist });
+        }
+        p.px = p.x; p.py = p.y;
+      }
+      for (let i = shards.length - 1; i >= 0; i--) {
+        const q = shards[i]; q.l += dt; if (q.l > q.m) { shards.splice(i, 1); continue; }
+        q.vy += (q.mist ? 4 : 22) * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.985; q.rot += q.spin * dt;
+        const k = 1 - q.l / q.m;
+        if (q.mist) {
+          const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r);
+          g.addColorStop(0, `rgba(236,246,255,${0.28 * k})`); g.addColorStop(1, "rgba(200,230,255,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2); ctx.fill();
+          continue;
+        }
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+        ctx.fillStyle = `rgba(244,250,255,${0.92 * k})`;
+        ctx.fillRect(-q.r, -q.r * 0.22, q.r * 2, q.r * 0.44);
+        ctx.fillStyle = `rgba(170,214,240,${0.8 * k})`;
+        ctx.fillRect(-q.r * 0.22, -q.r, q.r * 0.44, q.r * 2);
+        ctx.restore();
+      }
+      const cd = card.current;
+      if (cd) { const ar = area.current!.getBoundingClientRect(), cr = cd.getBoundingClientRect();
+        cd.style.setProperty("--fx", `${p.x - (cr.left - ar.left)}px`); cd.style.setProperty("--fy", `${p.y - (cr.top - ar.top)}px`); cd.style.setProperty("--fa", String(heat * cfg.current.refl)); }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const move = (e: React.PointerEvent) => { const r = area.current!.getBoundingClientRect(); const p = ptr.current; p.x = e.clientX - r.left; p.y = e.clientY - r.top; if (!p.in) { p.px = p.x; p.py = p.y; } p.in = true; };
+  return (
+    <div className="p-ice" ref={area} onPointerMove={move} onPointerEnter={move} onPointerLeave={() => { ptr.current.in = false; }} style={{ cursor: hide ? "none" : undefined }}>
+      <div className="p-ice__card" ref={card}>
+        <b>Play with ice</b>
+        <p>Crystals leave the pointer and tumble as they fall. A pale frost stays on the glass where you linger.</p>
+        <div className="p-ice__row"><button type="button" className="p-ice__btn">Freeze</button><button type="button" className="p-ice__btn line">Thaw</button></div>
+      </div>
+      <canvas ref={cv} aria-hidden="true" />
+    </div>
+  );
+}
+
 /* ================= Wave Preloader: a blurred colour ribbon drifts over a counter ================= */
 type Style = "Drift" | "Sway" | "Halo" | "Tide" | "Whirl" | "Smoke";
 type Pt = [number, number];

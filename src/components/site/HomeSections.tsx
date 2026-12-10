@@ -3,13 +3,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ITEMS } from "@/lib/catalog";
-import { GROUPS, SITE_URL, groupSlug, itemsIn } from "@/lib/site";
+import { GROUPS, REPO_URL, SITE_URL, groupSlug, itemsIn } from "@/lib/site";
 import { Demo } from "../demos";
 import { OptsCtx, optsToVars } from "../demos/shared";
 import { useSite } from "./SiteProvider";
 import { CopyButton } from "./Code";
 import Thanks from "./Thanks";
-import { useWaitlist } from "../Waitlist";
 
 const COLOURS = ["", "#2447F0", "#0E7A4E", "#E5484D", "#F5B800"];
 const WORDS = ["Hold to delete", "Hold to publish", "Hold to send"];
@@ -67,7 +66,6 @@ function Terminal() {
 
 export default function HomeSections() {
   const { openSearch, templates } = useSite();
-  const { open } = useWaitlist();
   const names = ITEMS.map((i) => i.name);
   const stats: [string, string][] = [[String(ITEMS.length), "components"], [String(GROUPS.length), "groups"], [String(templates.length), "dashboard templates"], ["TS + JS", "in every file"], ["1", "dependency"]];
   const rise = { initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" }, transition: { type: "spring" as const, stiffness: 200, damping: 26 } };
@@ -123,9 +121,9 @@ export default function HomeSections() {
       </motion.section>
 
       <motion.section className="hs-cta" {...rise}>
-        <h2>Build something people can feel.</h2>
-        <p>Start with any component. It is free, and it is yours.</p>
-        <div className="hs-row hs-row--c"><Link className="hs-btn" href="/components">Browse components</Link><Link className="hs-btn hs-btn--ghost" href="/docs">Read the docs</Link><button type="button" className="hs-btn hs-btn--ghost" onClick={open}>Get early access</button></div>
+        <h2>Take a component with you.</h2>
+        <p>Every one is free, and the source is yours.</p>
+        <div className="hs-row hs-row--c"><Link className="hs-btn" href="/components">Browse components</Link><Link className="hs-btn hs-btn--ghost" href="/docs">Read the docs</Link><a className="hs-btn hs-btn--ghost" href={REPO_URL} target="_blank" rel="noreferrer">Give a star on GitHub</a></div>
       </motion.section>
     </div>
   );

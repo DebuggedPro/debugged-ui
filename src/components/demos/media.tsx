@@ -173,6 +173,82 @@ export function FireCursor({ mode }: DemoProps) {
   );
 }
 
+/* ---------------- Water and ice cursors: the same stage as fire, with their own physics ---------------- */
+function FluidCursor({ mode, kind }: DemoProps & { kind: "water" | "ice" }) {
+  const cv = useRef<HTMLCanvasElement>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const ptr = useRef({ x: -999, y: -999, px: -999, py: -999, in: false });
+  useEffect(() => {
+    const c = cv.current!, ctx = c.getContext("2d")!; let raf = 0, last = performance.now();
+    type Drop = { x: number; y: number; vx: number; vy: number; l: number; m: number; r: number; rot: number; spin: number };
+    const drops: Drop[] = [];
+    const rings: { x: number; y: number; l: number; m: number }[] = [];
+    let auto = 0;
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      const p = ptr.current;
+      if (!p.in) { auto += dt; p.x = w / 2 + Math.cos(auto * 1.1) * w * 0.26; p.y = h / 2 + Math.sin(auto * 1.7) * h * 0.2; }
+      const sp = Math.hypot(p.x - p.px, p.y - p.py);
+      if (kind === "water") {
+        if (rings.length < 8 && Math.random() < 0.35) rings.push({ x: p.x, y: p.y, l: 0, m: 0.7 });
+        const n = 2 + Math.min(8, sp * 0.25);
+        for (let i = 0; i < n; i++) drops.push({ x: p.x + (Math.random() - 0.5) * 10, y: p.y, vx: (p.x - p.px) * 1.4 + (Math.random() - 0.5) * 40, vy: 20 + Math.random() * 50, l: 0, m: 0.45 + Math.random() * 0.4, r: 3 + Math.random() * 4, rot: 0, spin: 0 });
+      } else {
+        const n = 2 + Math.min(6, sp * 0.2);
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * Math.PI * 2;
+          drops.push({ x: p.x, y: p.y, vx: Math.cos(a) * (12 + Math.random() * 28), vy: Math.sin(a) * (8 + Math.random() * 16) + 8, l: 0, m: 0.6 + Math.random() * 0.5, r: 3 + Math.random() * 4, rot: Math.random() * Math.PI, spin: (Math.random() - 0.5) * 6 });
+        }
+      }
+      p.px = p.x; p.py = p.y;
+      if (kind === "water") {
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const q = rings[i]; q.l += dt; if (q.l > q.m) { rings.splice(i, 1); continue; }
+          const k = 1 - q.l / q.m;
+          ctx.strokeStyle = `rgba(140,210,255,${0.45 * k})`; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(q.x, q.y, q.l * 64, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const q = drops[i]; q.l += dt; if (q.l > q.m || drops.length > 280 && i < drops.length - 220) { drops.splice(i, 1); continue; }
+        q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.98; q.rot += q.spin * dt;
+        const k = 1 - q.l / q.m;
+        if (kind === "water") {
+          q.vy += 90 * dt;
+          const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r);
+          g.addColorStop(0, `rgba(220,245,255,${0.7 * k})`); g.addColorStop(0.5, `rgba(70,160,255,${0.45 * k})`); g.addColorStop(1, "rgba(20,80,180,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(q.x, q.y, q.r * 0.55, q.r, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          q.vy += 16 * dt;
+          ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+          ctx.fillStyle = `rgba(236,248,255,${0.85 * k})`;
+          ctx.fillRect(-q.r, -q.r * 0.28, q.r * 2, q.r * 0.56);
+          ctx.restore();
+        }
+      }
+      ctx.globalCompositeOperation = "source-over";
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame); return () => cancelAnimationFrame(raf);
+  }, [kind]);
+  const move = (e: React.PointerEvent) => { const r = area.current!.getBoundingClientRect(); const p = ptr.current; if (!p.in) { p.px = e.clientX - r.left; p.py = e.clientY - r.top; } p.in = true; p.x = e.clientX - r.left; p.y = e.clientY - r.top; };
+  const cls = kind === "water" ? "d-water" : "d-ice";
+  return (
+    <div className={`${cls} ${mode}`} ref={area} onPointerMove={move} onPointerLeave={() => { ptr.current.in = false; }}>
+      <canvas ref={cv} />
+      {mode === "card" ? (<button type="button" className={`d-btn sm filled ${cls}__btn`}>{kind === "water" ? "Hover the water" : "Hover the ice"}</button>) : (
+        <div className={`${cls}__glass`}><b>{kind === "water" ? "Play with water" : "Play with ice"}</b><p>{kind === "water" ? "Droplets fall and ripples spread from the pointer." : "Crystals tumble away from the pointer and settle."}</p></div>
+      )}
+    </div>
+  );
+}
+export function WaterCursor(props: DemoProps) { return <FluidCursor {...props} kind="water" />; }
+export function IceCursor(props: DemoProps) { return <FluidCursor {...props} kind="ice" />; }
+
 /* ---------------- Web Loader: big dots roam, strings stretch between near neighbours ---------------- */
 function Web({ v, size }: { v: Variant; size: number }) {
   const cv = useRef<HTMLCanvasElement>(null);

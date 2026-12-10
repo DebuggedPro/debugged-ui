@@ -1,11 +1,8 @@
 export default function Footer() {
   return (
     <footer className="upk-foot">
-      <span>DUI. Interfaces you can feel.</span>
-      <span style={{ display: "flex", alignItems: "center", gap: 24, flexWrap: "wrap" }}>
-        <span>© Nitin Kanish</span>
-        <a href="mailto:nitin.kanish@debugged-pro.com">nitin.kanish@debugged-pro.com</a>
-      </span>
+      <span>DUI. Made to be taken apart.</span>
+      <span>© Nitin Kanish and Debugged Pro</span>
     </footer>
   );
 }

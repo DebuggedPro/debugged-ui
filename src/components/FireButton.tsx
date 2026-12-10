@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 
 /** The main hero button catches fire on hover: a particle canvas sits between the button fill and its label. Optional crackle sound. */
-export default function FireButton({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
-  const btn = useRef<HTMLButtonElement>(null);
+export default function FireButton({ children, href }: { children: React.ReactNode; href: string }) {
+  const btn = useRef<HTMLAnchorElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const [on, setOn] = useState(false);
   const [sound, setSound] = useState(false);
@@ -56,12 +56,12 @@ export default function FireButton({ children, onClick }: { children: React.Reac
 
   return (
     <>
-      <button ref={btn} className={`pill solid ${on ? "fb-on" : ""}`}
+      <a ref={btn} className={`pill solid ${on ? "fb-on" : ""}`} href={href} target="_blank" rel="noreferrer"
         onPointerEnter={(e) => { if (e.pointerType !== "mouse") return; hot.current = true; setOn(true); crackle(true); }}
-        onPointerLeave={() => { hot.current = false; setOn(false); crackle(false); }} onClick={onClick}>
+        onPointerLeave={() => { hot.current = false; setOn(false); crackle(false); }}>
         <canvas ref={cv} className="fb-fire" aria-hidden="true" />
         {children}
-      </button>
+      </a>
       {soundPos && (
         <button type="button" className="fb-sound" style={soundPos} aria-pressed={sound} aria-label={sound ? "Turn the fire sound off" : "Turn the fire sound on"}
           title={sound ? "Turn the fire sound off" : "Turn the fire sound on"} onClick={() => { setSound((s) => !s); if (sound && audio.current) audio.current.gain.gain.value = 0; }}>

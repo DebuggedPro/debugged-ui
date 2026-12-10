@@ -4,10 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import Logo from "../Logo";
-import { useWaitlist } from "../Waitlist";
 import { ITEMS } from "@/lib/catalog";
 import { DOCS, docHref } from "@/lib/docs";
-import { GITHUB_URL, GROUPS, badgeOf, groupSlug, itemsIn } from "@/lib/site";
+import { GITHUB_URL, GROUPS, REPO_URL, badgeOf, groupSlug, itemsIn } from "@/lib/site";
 import { SearchButton, useSite } from "./SiteProvider";
 
 const I = {
@@ -56,7 +55,6 @@ function PrefsMenu() {
 export function TopBar({ onMenu, menuOpen }: { onMenu?: () => void; menuOpen?: boolean }) {
   const path = usePathname() || "/";
   const { theme, toggleTheme } = useSite();
-  const { open } = useWaitlist();
   const links = [
     { href: "/components", label: "Components", on: path.startsWith("/component") },
     { href: "/templates", label: "Templates", on: path.startsWith("/templates") },
@@ -73,7 +71,7 @@ export function TopBar({ onMenu, menuOpen }: { onMenu?: () => void; menuOpen?: b
         <PrefsMenu />
         <button type="button" className="dx-iconbtn" aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme}><Svg d={theme === "dark" ? I.sun : I.moon} /></button>
         <a className="dx-iconbtn" href={GITHUB_URL} target="_blank" rel="noreferrer" aria-label="Nitin Kanish on GitHub">{GH}</a>
-        <button type="button" className="dx-cta" onClick={open}>Get early access</button>
+        <a className="dx-cta" href={REPO_URL} target="_blank" rel="noreferrer">Give a star on GitHub</a>
       </div>
     </header>
   );

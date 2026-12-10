@@ -69,7 +69,7 @@ function spring(o: Body, target: number, period: number, damp: number, dt: numbe
 
 type SlideTex = { tex: WebGLTexture; aspect: number; ok: boolean; fig: HTMLElement; put: () => void };
 
-function attachLens(root: HTMLElement, initial: LensOpts) {
+function attachLens(root: HTMLElement, initial: LensOpts, frag: string) {
   const track = root.querySelector<HTMLElement>(".p-lc__track");
   const glCanvas = document.createElement("canvas");
   glCanvas.className = "p-lc__canvas";
@@ -98,7 +98,7 @@ function attachLens(root: HTMLElement, initial: LensOpts) {
     return { p, u };
   };
   const cardProg = program(CARD_VERT, CARD_FRAG);
-  const lensProg = program(LENS_VERT, LENS_FRAG);
+  const lensProg = program(LENS_VERT, frag);
 
   const cardVao = gpu.createVertexArray()!;
   gpu.bindVertexArray(cardVao);
@@ -607,8 +607,6 @@ function paintProjects(root: HTMLElement) {
   });
 }
 
-type LensHandle = NonNullable<ReturnType<typeof attachLens>>;
-
 function Lens({ card, theme, width, gap, radius, opts, auto }: { card?: boolean; theme: "light" | "dark"; width: number; gap: number; radius: number; opts: LensOpts; auto?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const api = useRef<LensHandle | null>(null);
@@ -619,7 +617,7 @@ function Lens({ card, theme, width, gap, radius, opts, auto }: { card?: boolean;
     if (!root) return;
     paintProjects(root);
     let handle: LensHandle | null = null;
-    try { handle = attachLens(root, optsRef.current); } catch { handle = null; }
+    try { handle = attachLens(root, optsRef.current, LENS_FRAG); } catch { handle = null; }
     api.current = handle;
     const fonts = [200, 500, 700, 800].map((w) => document.fonts.load(`${w} 40px ${SANS}`));
     fonts.push(document.fonts.load(`500 20px ${MONO}`));
@@ -661,6 +659,10 @@ function LiquidCarouselPage() {
   };
   return <Lens theme={theme} width={width} gap={gap} radius={radius} opts={opts} />;
 }
+
+type LensHandle = NonNullable<ReturnType<typeof attachLens>>;
+
+const still = (reach: number, frost: number, flare = 0): LensOpts => ({ reach, stretch: 0, flare, frost, split: 0, shine: 0, burn: 0, liquid: 0.15, float: 0.2, drift: 0, bounce: 0.15 });
 
 const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }

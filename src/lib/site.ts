@@ -6,11 +6,13 @@ import { ITEMS, type Item } from "./catalog";
  *  scripts/gen-sources.mjs reads this string too. */
 export const SITE_URL = "https://dui.nkdebugged.workers.dev";
 export const GITHUB_URL = "https://github.com/nitinkanish";
+/** The repository the “Give a star on GitHub” buttons open. */
+export const REPO_URL = "https://github.com/DebuggedPro/debugged-ui";
 export const AUTHOR = "Nitin Kanish";
 
 /** Sidebar groups. Every catalogue id appears exactly once. */
 export const GROUPS: { title: string; blurb: string; ids: string[] }[] = [
-  { title: "Effects", blurb: "Shaders, simulations and liquid glass that react to the pointer.", ids: ["liquid-carousel", "liquid-gallery", "magnetic-smear", "fire-cursor"] },
+  { title: "Effects", blurb: "Shaders, simulations and liquid glass that react to the pointer.", ids: ["liquid-carousel", "solid-carousel", "gaseous-carousel", "vapor-carousel", "texture-carousel", "moisture-carousel", "liquid-gallery", "solid-gallery", "gaseous-gallery", "vapor-gallery", "texture-gallery", "moisture-gallery", "magnetic-smear", "fire-cursor", "water-cursor", "ice-cursor"] },
   { title: "Loaders and feedback", blurb: "Preloaders, spinners, skeletons and toasts.", ids: ["wave-preloader", "web-loader", "site-loader", "toast"] },
   { title: "Actions", blurb: "Buttons and toggles with springs and liquid fills.", ids: ["action-button", "segmented-control", "switch", "hold-to-confirm", "quantity-stepper"] },
   { title: "Forms", blurb: "Fields, selects, codes and chips that feel alive.", ids: ["smart-field", "password-field", "range-slider", "merging-chips", "select", "otp", "checkbox-radio"] },

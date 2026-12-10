@@ -10,7 +10,7 @@ const CARD_FRAG = "#version 300 es\nprecision highp float;\nuniform sampler2D uT
 const LENS_VERT = "#version 300 es\nvoid main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2. - 1., 0., 1.); }";
 const LENS_FRAG = "#version 300 es\nprecision highp float;\nuniform sampler2D uScene; uniform vec2 uRes;\nuniform float uDpr, uReach, uStretch, uFlare, uFrost, uShine, uSplit, uLiquid, uVel, uSlosh, uTime, uDark, uBurn;\nout vec4 o;\nvec4 scene(vec2 p){ vec2 uv = p / uRes; vec2 e = step(vec2(0.), uv) * step(uv, vec2(1.)); return textureLod(uScene, uv, 0.) * e.x * e.y; }   // always the sharp copy: no seam where the lens begins\nvec4 sceneSoft(vec2 p, float lod){ vec2 uv = p / uRes; vec2 e = step(vec2(0.), uv) * step(uv, vec2(1.)); return textureLod(uScene, uv, lod) * e.x * e.y; }\nfloat hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);\n  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }\nvoid main(){\n  vec2 p = gl_FragCoord.xy; float half_ = uRes.x * .5, side = p.x < half_ ? -1. : 1.;\n  float d = abs(p.x - half_) / half_;                               // 0 in the middle, 1 at either side\n  float start = 1. - 2. * uReach;\n  float g = clamp((d - start) / max(1e-4, 2. * uReach), 0., 1.);    // 0 where the lens begins, 1 at the side\n  if (g <= 0.) { o = scene(p); return; }                            // the clear middle costs one lookup\n  float g2 = g * g * (3. - 2. * g) * g;                             // eases in, so the lens has no visible start\n  // Liquid: the side the row is moving towards pulls harder, and the surface ripples with speed.\n  float lean = 1. + .45 * uSlosh * side * uLiquid;\n  float ripple = (.25 + abs(uSlosh)) * uLiquid * sin(p.y / (88. * uDpr) + uTime * 1.3 + side * 1.7) * 7. * uDpr * g2;\n  // Sideways: look further in than where we are, more so near the side, so cards are pulled outwards.\n  float pull = min(uStretch, .85) * lean * uReach * 1.15 * g * g;\n  float sx = half_ + side * (d - pull) * half_ + ripple;\n  // Up and down: look closer to the middle line near the side, so cards flare taller.\n  float sy = uRes.y * .5 + (p.y - uRes.y * .5) / (1. + uFlare * lean * .55 * g2);\n  // Heat: slow rising noise. It shimmers the picture slightly and feeds the glowing edges below.\n  vec2 hq = p / (uRes.y * .22);\n  float n1 = noise(hq + vec2(0., -uTime * .32)), n2 = noise(hq * 2.1 + vec2(uTime * .11, -uTime * .5));\n  sx += (n1 - .5) * 9. * uDpr * g2 * uBurn; sy += (n2 - .5) * 7. * uDpr * g2 * uBurn;\n  // Blur: 26 soft samples, each pixel starting at a slightly different place so no steps or bands show.\n  float spread = g2 * (uFrost * 56. * uDpr + abs(uVel) * .03);\n  float jit = fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715))));\n  float lod = log2(max(1., spread / 26. * 2.6));                    // each sample reads a pre-softened copy as wide as the gap to the next, so fine lines never shimmer\n  vec3 col = vec3(0.), cw = vec3(0.); float al = 0., aw = 0.;\n  for (int i = 0; i < 26; i++) {\n    float u = (float(i) + jit) / 26. - .5, w = exp(-u * u * 9.);\n    float lift = sin(float(i) * 2.39996 + jit * 6.2832) * spread * .12;     // a little up and down too, as a real lens would\n    vec4 c = sceneSoft(vec2(sx + u * spread, sy + lift), lod);\n    vec3 tint = w * max(vec3(0.), 1. + uSplit * 1.1 * g2 * vec3(u, 0., -u));   // red leans one way and blue the other: a soft colour fringe\n    col += c.rgb * tint; cw += tint; al += c.a * w; aw += w;\n  }\n  o = vec4(col / cw, al / aw);\n  // Burning edges: where a softened card edge fades out, lay a band of ember colour that flickers slowly and bleeds outwards.\n  float a = o.a, band = clamp(4. * a * (1. - a), 0., 1.); band *= band * (3. - 2. * band);   // widest and softest in the middle of the fade, nothing at either end\n  vec3 ember = mix(vec3(1., .80, .30), vec3(1., .40, .10), smoothstep(.12, .5, a));    // pale gold outside, orange in the middle\n  ember = mix(ember, vec3(.95, .14, .38), smoothstep(.5, .88, a));                       // deep pink where it meets the card\n  ember = mix(ember, vec3(.52, .30, 1.), n2 * .38);                                      // drifting touches of violet\n  float glowA = clamp(band * smoothstep(.04, .5, g) * uBurn * (.28 + .44 * n1) * mix(1., .8, uDark), 0., .5);\n  o = o * (1. - glowA) + vec4(ember * glowA, glowA);\n  // Light on the lens. Everything here drifts slowly on its own and shifts when the liquid moves.\n  vec2 q = vec2((p.x - half_) / uRes.y, p.y / uRes.y);              // same scale both ways, so shapes stay round\n  float wide = half_ / uRes.y, T = uTime, sway = uSlosh * uLiquid;\n  vec3 cool = vec3(.72, .85, 1.), warm = vec3(1., .88, .74);\n  // Reflections: two broad, soft bands of light crossing the lens at different angles and speeds.\n  float b1 = smoothstep(.35, 1., sin(dot(q, vec2(2.3, 1.2)) * 2.6 + T * .33 + sway * 2.4 + side));\n  float b2 = smoothstep(.5, 1., sin(dot(q, vec2(-1.4, 2.1)) * 3.4 - T * .21 + sway * 1.6));\n  // A flare on each side: a soft glow, a thin wide streak through it, and two faint ghosts.\n  vec2 c = vec2(side * (wide - .16 - .05 * sin(T * .27 + side)) - sway * .12, .5 + .2 * sin(T * .19 + side * 2.1));\n  vec2 dq = q - c; float rr = dot(dq, dq);\n  float glow = exp(-rr / .020);\n  float streak = exp(-pow(dq.y / .010, 2.)) * exp(-pow(dq.x / .46, 2.));\n  vec2 g1c = c - vec2(side * .17, .11 * sin(T * .23)), g2c = c - vec2(side * .30, -.14 * cos(T * .17));\n  float ghost1 = smoothstep(.062, .050, length(q - g1c)) * (.55 + .45 * smoothstep(.02, .06, length(q - g1c)));\n  float ghost2 = smoothstep(.034, .026, length(q - g2c));\n  float rows = smoothstep(0., .24, q.y) * smoothstep(1., .76, q.y);  // the light fades out towards the top and bottom, so it has no edge\n  float k = uShine * smoothstep(0., .5, g) * rows * mix(1., .5, uDark);                  // only on the lens, never over the clear middle\n  float aCool = clamp(k * (.14 * b1 + .10 * ghost1 + .22 * streak), 0., .32);\n  float aWarm = clamp(k * (.11 * b2 + .11 * ghost2 + .24 * glow), 0., .32);\n  float aMilk = clamp(.10 * uShine * g2 * g * rows, 0., .3) * mix(1., .3, uDark);   // a milky edge, much fainter on a dark page\n  o = o * (1. - aCool) + vec4(cool * aCool, aCool);\n  o = o * (1. - aWarm) + vec4(warm * aWarm, aWarm);\n  o = o * (1. - aMilk) + vec4(aMilk);\n}";
 
-type LensOpts = {
+export type LensOpts = {
   reach: number; stretch: number; flare: number; frost: number; split: number;
   shine: number; burn: number; liquid: number; float: number; drift: number; bounce: number;
 };
@@ -29,7 +29,7 @@ function spring(o: Body, target: number, period: number, damp: number, dt: numbe
 
 type SlideTex = { tex: WebGLTexture; aspect: number; ok: boolean; fig: HTMLElement; put: () => void };
 
-function attachLens(root: HTMLElement, initial: LensOpts) {
+export function attachLens(root: HTMLElement, initial: LensOpts, frag: string) {
   const track = root.querySelector<HTMLElement>(".p-lc__track");
   const glCanvas = document.createElement("canvas");
   glCanvas.className = "p-lc__canvas";
@@ -58,7 +58,7 @@ function attachLens(root: HTMLElement, initial: LensOpts) {
     return { p, u };
   };
   const cardProg = program(CARD_VERT, CARD_FRAG);
-  const lensProg = program(LENS_VERT, LENS_FRAG);
+  const lensProg = program(LENS_VERT, frag);
 
   const cardVao = gpu.createVertexArray()!;
   gpu.bindVertexArray(cardVao);
@@ -365,7 +365,7 @@ function footer(ctx: CanvasRenderingContext2D, kind: string, name: string, year:
   ink(ctx, name, 38, y, `700 54px ${SANS}`, color, { track: "-2.4px" });
 }
 
-const PROJECTS: { name: string; kind: string; draw: (ctx: CanvasRenderingContext2D) => void }[] = [
+export const PROJECTS: { name: string; kind: string; draw: (ctx: CanvasRenderingContext2D) => void }[] = [
   { name: "Halden Architects", kind: "Website Design", draw(ctx) {
     ctx.fillStyle = "#e7dfd2"; ctx.fillRect(0, 0, 600, 800);
     ctx.save(); shade(ctx, 50, 24, "rgb(60 40 20 / .28)"); round(ctx, 40, 48, 520, 560, 18); fill(ctx, "#fbf8f3"); ctx.restore();
@@ -542,7 +542,7 @@ const PROJECTS: { name: string; kind: string; draw: (ctx: CanvasRenderingContext
   } },
 ];
 
-function paintProjects(root: HTMLElement) {
+export function paintProjects(root: HTMLElement) {
   const sans = getComputedStyle(root).fontFamily;
   if (sans) SANS = sans;
   const probe = document.createElement("i");
@@ -573,7 +573,7 @@ function Lens({ card, theme, width, gap, radius, opts, auto }: { card?: boolean;
     if (!root) return;
     paintProjects(root);
     let handle: LensHandle | null = null;
-    try { handle = attachLens(root, optsRef.current); } catch { handle = null; }
+    try { handle = attachLens(root, optsRef.current, LENS_FRAG); } catch { handle = null; }
     api.current = handle;
     const fonts = [200, 500, 700, 800].map((w) => document.fonts.load(`${w} 40px ${SANS}`));
     fonts.push(document.fonts.load(`500 20px ${MONO}`));

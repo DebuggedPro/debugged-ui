@@ -3,6 +3,26 @@ export interface PanelRow { name: string; kind: "seg" | "range" | "text" | "chec
 export interface Panel { groups: { title: string; rows: PanelRow[] }[]; closed?: boolean }
 
 const text = (name: string, def: string): PanelRow => ({ name, kind: "text", def });
+const range = (name: string, min: number, max: number, step: number, def: number, unit = ""): PanelRow => ({ name, kind: "range", min, max, step, def, unit });
+const matterGallery = (tune: string): Panel => ({
+  groups: [
+    { title: "Basics", rows: [{ name: "Shape", kind: "seg", opts: ["Square", "Portrait", "Wide"], def: "Square" }] },
+    { title: "Pictures", rows: [
+      text("Picture 1", "/media/highland.jpg"), text("Title 1", "Above the Clouds"),
+      text("Picture 2", "/media/alpine.jpg"), text("Title 2", "High Peaks"),
+      text("Picture 3", "/media/bali.jpg"), text("Title 3", "Lake Temple"),
+    ] },
+    { title: "Matter", rows: [range(tune, 0.4, 2, 0.1, 1, "×")] },
+    { title: "Motion", rows: [range("Rounded corners", 0, 64, 1, 28, "px"), range("Plays by itself every", 0, 10, 1, 0, "s")] },
+  ],
+});
+const matterCarousel = (reach: string, reachDef: number, rows: PanelRow[]): Panel => ({
+  groups: [
+    { title: "Basics", rows: [{ name: "Mode", kind: "seg", opts: ["Dark", "Light"], def: "Dark" }] },
+    { title: "Cards", rows: [range("Card width", 200, 360, 10, 280, "px"), range("Space between cards", 8, 60, 2, 28, "px"), range("Rounded corners", 0, 48, 2, 26, "px")] },
+    { title: "Matter", rows: [range(reach, 0.15, 0.45, 0.01, reachDef), ...rows] },
+  ],
+});
 const blockPanel = (content: PanelRow[]): Panel => ({
   groups: [
     { title: "Content", rows: [{ name: "Copy as", kind: "seg", opts: ["Filled", "Bordered"] }, ...content] },
@@ -2051,6 +2071,52 @@ export const PANELS: Record<string, Panel> = {
    }
   ]
  },
+ "water-cursor": {
+  "groups": [
+   {
+    "title": "Water",
+    "rows": [
+     { "name": "Ring size", "kind": "range", "min": 8, "max": 48, "step": 1, "def": 18, "unit": "px" },
+     { "name": "Droplets", "kind": "range", "min": 0, "max": 280, "step": 1, "def": 140, "unit": "" }
+    ]
+   },
+   {
+    "title": "Glass",
+    "rows": [
+     { "name": "Glass reflection", "kind": "range", "min": 0, "max": 1, "step": 0.01, "def": 0.35, "unit": "" }
+    ]
+   },
+   {
+    "title": "Behaviour",
+    "rows": [
+     { "name": "Hide the normal cursor", "kind": "check", "def": "On" }
+    ]
+   }
+  ]
+ },
+ "ice-cursor": {
+  "groups": [
+   {
+    "title": "Ice",
+    "rows": [
+     { "name": "Ring size", "kind": "range", "min": 8, "max": 48, "step": 1, "def": 16, "unit": "px" },
+     { "name": "Crystals", "kind": "range", "min": 0, "max": 220, "step": 1, "def": 90, "unit": "" }
+    ]
+   },
+   {
+    "title": "Glass",
+    "rows": [
+     { "name": "Glass reflection", "kind": "range", "min": 0, "max": 1, "step": 0.01, "def": 0.4, "unit": "" }
+    ]
+   },
+   {
+    "title": "Behaviour",
+    "rows": [
+     { "name": "Hide the normal cursor", "kind": "check", "def": "On" }
+    ]
+   }
+  ]
+ },
  "glass-tab-bar": {
   "groups": [
    {
@@ -2990,6 +3056,16 @@ export const PANELS: Record<string, Panel> = {
    }
   ]
  },
+ "solid-gallery": matterGallery("Slab weight"),
+ "gaseous-gallery": matterGallery("How thick the gas is"),
+ "vapor-gallery": matterGallery("How fast it rises"),
+ "texture-gallery": matterGallery("How coarse the grain is"),
+ "moisture-gallery": matterGallery("Bead size"),
+ "solid-carousel": matterCarousel("How far the slab comes in", 0.36, [range("Darken at the sides", 0, 2, 0.1, 1, "×")]),
+ "gaseous-carousel": matterCarousel("How far the haze comes in", 0.42, [range("Billow", 0, 2, 0.1, 1.2, "×"), range("Lift", 0, 2, 0.1, 1, "×")]),
+ "vapor-carousel": matterCarousel("How far the mist comes in", 0.36, [range("Rise", 0, 2, 0.1, 1.3, "×"), range("Streaks", 0, 2, 0.1, 1, "×")]),
+ "texture-carousel": matterCarousel("How far the grain comes in", 0.4, [range("Weave", 0, 2, 0.1, 1.2, "×")]),
+ "moisture-carousel": matterCarousel("How far the wet edge comes in", 0.34, [range("Bead size", 0, 2, 0.1, 1.1, "×")]),
  "sign-in": blockPanel([
   text("Title", "Sign in"), text("Subtitle", "Use the email you signed up with."),
   text("Email label", "Email"), text("Email hint", "We'll send the receipt here."),

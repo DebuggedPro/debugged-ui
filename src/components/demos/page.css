@@ -354,15 +354,15 @@
 
 /* ---------- Phones ---------- */
 @media (max-width: 1100px) {
-  .up-stage .p-fire, .up-stage .p-gtb, .up-stage .p-lg { max-width: 100%; }
+  .up-stage .p-fire, .up-stage .p-water, .up-stage .p-ice, .up-stage .p-gtb, .up-stage .p-lg { max-width: 100%; }
 }
 @media (max-width: 809px) {
   .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
   .up-stage { grid-template-columns: minmax(0, 1fr); }
   .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
-  .up-stage .p-fire__btn { white-space: nowrap; padding: 0 14px; }
-  .up-stage .p-fire__card { padding: 20px; }
+  .up-stage .p-fire__btn, .up-stage .p-water__btn, .up-stage .p-ice__btn { white-space: nowrap; padding: 0 14px; }
+  .up-stage .p-fire__card, .up-stage .p-water__card, .up-stage .p-ice__card { padding: 20px; }
   .up-stage .p-acc, .up-stage .p-rng, .up-stage .p-field, .up-stage .p-car, .up-stage .p-tabs, .up-stage .p-fields { width: 100%; max-width: 460px; }
   .up-stage .p-car__view { margin: 0; padding: 0; }
   .up-stage .p-tabs__list { overflow-x: auto; scrollbar-width: none; }
@@ -386,6 +386,34 @@
 .up-stage .p-fire__btn.line { background: transparent; color: var(--ink); }
 .up-stage .p-fire__btn:active { scale: .95; }
 .up-stage .p-fire[style*="none"] button { cursor: none; }
+
+/* Water cursor */
+.up-stage .p-water { position: relative; width: 640px; height: 380px; max-width: 100%; border-radius: 28px; box-shadow: inset 0 0 0 1px var(--hair); display: grid; place-items: center; overflow: hidden; background: #071018; }
+.up-stage .p-water canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.up-stage .p-water__card { position: relative; z-index: 1; width: 340px; height: 215px; padding: 24px; border-radius: 22px; display: flex; flex-direction: column;
+  background: radial-gradient(180px circle at var(--fx, -999px) var(--fy, -999px), rgb(80 170 255 / calc(var(--fa, 0) * 1.2)), transparent 70%), linear-gradient(160deg, rgb(180 220 255 / .16), rgb(255 255 255 / .04) 55%), #102033;
+  box-shadow: inset 0 0 0 1px rgb(160 210 255 / .28), 0 10px 24px -12px rgb(0 0 0 / .45); backdrop-filter: blur(12px); color: #F4FAFF; }
+.up-stage .p-water__card b { font: 600 20px/30px var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .p-water__card p { margin: 14px 0 0; font: 400 14px/21px var(--ui-font, var(--font-sans)); color: #C5D7EA; }
+.up-stage .p-water__row { display: flex; gap: 10px; margin-top: auto; }
+.up-stage .p-water__btn { height: 44px; padding: 0 20px; border-radius: 999px; background: #E8F4FF; color: #0B1C2E; font: 600 14px/1 var(--ui-font, var(--font-sans)); transition: scale .3s var(--bounce); }
+.up-stage .p-water__btn.line { background: transparent; color: #E8F4FF; box-shadow: inset 0 0 0 1px rgb(200 225 255 / .45); }
+.up-stage .p-water__btn:active { scale: .95; }
+.up-stage .p-water[style*="none"] button { cursor: none; }
+
+/* Ice cursor */
+.up-stage .p-ice { position: relative; width: 640px; height: 380px; max-width: 100%; border-radius: 28px; box-shadow: inset 0 0 0 1px var(--hair); display: grid; place-items: center; overflow: hidden; background: #12181E; }
+.up-stage .p-ice canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.up-stage .p-ice__card { position: relative; z-index: 1; width: 340px; height: 215px; padding: 24px; border-radius: 18px; display: flex; flex-direction: column;
+  background: radial-gradient(170px circle at var(--fx, -999px) var(--fy, -999px), rgb(230 246 255 / calc(var(--fa, 0) * 0.95)), transparent 68%), linear-gradient(180deg, rgb(255 255 255 / .2), rgb(210 230 245 / .06)), #243038;
+  box-shadow: inset 0 0 0 1px rgb(230 245 255 / .35), 0 10px 24px -14px rgb(0 0 0 / .5); backdrop-filter: blur(14px); color: #F7FBFF; }
+.up-stage .p-ice__card b { font: 600 20px/30px var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .p-ice__card p { margin: 14px 0 0; font: 400 14px/21px var(--ui-font, var(--font-sans)); color: #D5E2EC; }
+.up-stage .p-ice__row { display: flex; gap: 10px; margin-top: auto; }
+.up-stage .p-ice__btn { height: 44px; padding: 0 20px; border-radius: 8px; background: #F4FAFF; color: #1A2832; font: 600 14px/1 var(--ui-font, var(--font-sans)); transition: scale .3s var(--bounce); }
+.up-stage .p-ice__btn.line { background: transparent; color: #F4FAFF; box-shadow: inset 0 0 0 1px rgb(230 245 255 / .5); }
+.up-stage .p-ice__btn:active { scale: .95; }
+.up-stage .p-ice[style*="none"] button { cursor: none; }
 
 /* Wave preloader */
 .up-stage .p-wave { position: absolute; inset: 24px; border-radius: 14px; background: #0D0D0F; color: #F2F0EA; overflow: hidden; transition: background-color .45s ease-out, color .45s ease-out; }
@@ -464,8 +492,8 @@
 /* Liquid gallery */
 .up-stage .p-lg { position: relative; max-width: 100%; overflow: hidden; background: #111; color: #fff; user-select: none; touch-action: pan-y;
   box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 14px 30px -10px rgb(0 0 0 / .22), 0 40px 80px -30px rgb(0 0 0 / .5); }
-.up-stage .p-lg__img, .up-stage .p-lg__wash { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.up-stage .p-lg__wash { z-index: 1; }
+.up-stage .p-lg__img, .up-stage .p-lg__wash, .up-stage .p-lg__fx { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.up-stage .p-lg__wash, .up-stage .p-lg__fx { z-index: 1; pointer-events: none; }
 .up-stage .p-lg__drop { position: absolute; z-index: 2; border-radius: 50%; pointer-events: none; backdrop-filter: blur(.6px) saturate(1.1);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22), inset 3px 4px 8px -4px rgb(255 255 255 / .3), inset -3px -4px 8px -4px rgb(0 0 0 / .18); }
 .up-stage .p-lg__cap { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 64px 24px 22px; background: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / .5)); pointer-events: none; }
@@ -503,8 +531,8 @@
 .up-stage .p-metrics span { overflow: hidden; color: var(--ink2); font: 500 11px/1.3 var(--ui-font, var(--font-sans)); text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 809px) {
-  .up-stage .p-fire, .up-stage .p-gtb { width: 100%; height: 320px; }
-  .up-stage .p-fire__card { width: calc(100% - 32px); max-width: 340px; height: auto; gap: 16px; }
+  .up-stage .p-fire, .up-stage .p-water, .up-stage .p-ice, .up-stage .p-gtb { width: 100%; height: 320px; }
+  .up-stage .p-fire__card, .up-stage .p-water__card, .up-stage .p-ice__card { width: calc(100% - 32px); max-width: 340px; height: auto; gap: 16px; }
   .up-stage .p-gtb__bar { width: calc(100% - 24px); max-width: 356px; padding: 10px; gap: 2px; }
   .up-stage .p-ms { zoom: .6; }
   .up-stage .p-lg { width: 100% !important; height: auto !important; aspect-ratio: 1; }

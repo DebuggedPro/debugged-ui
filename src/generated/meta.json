@@ -147,6 +147,18 @@
   "bytes": 13131,
   "media": false
  },
+ "water-cursor": {
+  "deps": [],
+  "lines": 195,
+  "bytes": 12848,
+  "media": false
+ },
+ "ice-cursor": {
+  "deps": [],
+  "lines": 200,
+  "bytes": 12880,
+  "media": false
+ },
  "glass-tab-bar": {
   "deps": [
    "framer-motion"
@@ -206,13 +218,73 @@
    "framer-motion"
   ],
   "lines": 203,
-  "bytes": 15529,
+  "bytes": 15551,
+  "media": true
+ },
+ "solid-gallery": {
+  "deps": [],
+  "lines": 327,
+  "bytes": 17174,
+  "media": true
+ },
+ "gaseous-gallery": {
+  "deps": [],
+  "lines": 334,
+  "bytes": 17697,
+  "media": true
+ },
+ "vapor-gallery": {
+  "deps": [],
+  "lines": 324,
+  "bytes": 17150,
+  "media": true
+ },
+ "texture-gallery": {
+  "deps": [],
+  "lines": 315,
+  "bytes": 16923,
+  "media": true
+ },
+ "moisture-gallery": {
+  "deps": [],
+  "lines": 333,
+  "bytes": 17833,
   "media": true
  },
  "liquid-carousel": {
   "deps": [],
-  "lines": 731,
-  "bytes": 49723,
+  "lines": 733,
+  "bytes": 49931,
+  "media": false
+ },
+ "solid-carousel": {
+  "deps": [],
+  "lines": 744,
+  "bytes": 44655,
+  "media": false
+ },
+ "gaseous-carousel": {
+  "deps": [],
+  "lines": 757,
+  "bytes": 45248,
+  "media": false
+ },
+ "vapor-carousel": {
+  "deps": [],
+  "lines": 753,
+  "bytes": 45001,
+  "media": false
+ },
+ "texture-carousel": {
+  "deps": [],
+  "lines": 748,
+  "bytes": 44790,
+  "media": false
+ },
+ "moisture-carousel": {
+  "deps": [],
+  "lines": 759,
+  "bytes": 45236,
   "media": false
  },
  "sign-in": {

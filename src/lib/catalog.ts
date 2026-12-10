@@ -16,6 +16,66 @@ export const ITEMS: Item[] = [
     "note": "Drag the picture sideways, slowly and then fast. Or use the arrows."
   },
   {
+    "id": "solid-gallery",
+    "num": "47",
+    "name": "Solid Gallery",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "The same picture frame as Liquid Gallery, with none of the pour. A hard slab cuts straight across. The edge is a dark plate and a bright seam, and a small square follows the pointer.",
+    "summary": "Pictures change behind a hard slab, with a straight seam and no bend.",
+    "note": "Drag sideways. The cut stays straight and the plate is heavy."
+  },
+  {
+    "id": "gaseous-gallery",
+    "num": "48",
+    "name": "Gaseous Gallery",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "Pictures thin out into a cloud. Soft holes open and drift upward, the outgoing picture blurs, and pale puffs rise over what is left.",
+    "summary": "Pictures dissolve upward into a cloud of gas.",
+    "note": "Wait for the cloud, or drag. The gas keeps rising after the picture has changed."
+  },
+  {
+    "id": "vapor-gallery",
+    "num": "49",
+    "name": "Vapor Gallery",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "The next picture condenses from the bottom through a ragged front, while thin wisps keep rising through the frame.",
+    "summary": "A picture condenses upward through rising wisps of vapor.",
+    "note": "Drag, then watch the wisps. They keep moving after the picture settles."
+  },
+  {
+    "id": "texture-gallery",
+    "num": "50",
+    "name": "Texture Gallery",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "The picture is woven. Horizontal threads sit a little out of line, and a drag scrapes the weave harder near the pointer.",
+    "summary": "Pictures are seen through a woven grain that scrapes when you drag.",
+    "note": "Move up and down on the picture. The threads nearest the pointer shift."
+  },
+  {
+    "id": "moisture-gallery",
+    "num": "51",
+    "name": "Moisture Gallery",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "Beads sit on the picture. They swell near the pointer, catch a white highlight, and a few of them drip. A sideways drag lines the beads up along the wipe.",
+    "summary": "Pictures change behind water beads that swell, highlight and drip.",
+    "note": "Hover to swell the nearest beads, then drag sideways."
+  },
+  {
     "id": "liquid-carousel",
     "num": "44",
     "name": "Liquid Lens Carousel",
@@ -26,6 +86,66 @@ export const ITEMS: Item[] = [
     "lead": "A row of cards that slides through a soft lens. In the middle the cards are flat and sharp. Towards the sides the lens pulls them outwards and flares them taller, soft and faintly split into colour, like the curved edge of thick glass. Drag or flick the row and the lens leans with your speed, ripples, and settles.",
     "summary": "Cards slide through a liquid lens that stretches and flares them at the edges.",
     "note": "Drag the row and let go: it keeps your speed, then settles on a card. Click a card to bring it to the middle."
+  },
+  {
+    "id": "solid-carousel",
+    "num": "52",
+    "name": "Solid Lens Carousel",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "The same row of cards as Liquid Lens Carousel. The middle stays flat. Towards the sides the cards do not bend: a hard plate darkens them and a bright seam marks where the solid starts.",
+    "summary": "Cards slide under a hard plate that darkens the sides without bending them.",
+    "note": "Drag the row. The centre card stays sharp and the sides go flat and dark."
+  },
+  {
+    "id": "gaseous-carousel",
+    "num": "53",
+    "name": "Gaseous Lens Carousel",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "Cards in the middle stay sharp. Towards the sides they lose their edge, drift upward and thin into a grey haze, and the haze leans when the row is moving.",
+    "summary": "Cards blur upward into haze as they leave the middle.",
+    "note": "Flick the row. The haze on the side you are heading toward pulls harder."
+  },
+  {
+    "id": "vapor-carousel",
+    "num": "54",
+    "name": "Vapor Lens Carousel",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "The middle card is clear. Towards the sides the picture is pulled upward into streaks, and a pale mist thins it until the card is almost gone.",
+    "summary": "Cards streak upward and thin into mist at the sides.",
+    "note": "Drag slowly and the streaks stay short. A fast flick pulls them higher."
+  },
+  {
+    "id": "texture-carousel",
+    "num": "55",
+    "name": "Texture Lens Carousel",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "Cards stay intact in the middle. Towards the sides the picture breaks into a weave: each cell shifts, and threads darken across the grain.",
+    "summary": "Cards break into a woven grain as they leave the middle.",
+    "note": "Drag the row. The weave only appears once a card leaves the centre."
+  },
+  {
+    "id": "moisture-carousel",
+    "num": "56",
+    "name": "Moisture Lens Carousel",
+    "category": "Media",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "A wet lens. Beads sit over the cards at the sides, each one bending the picture underneath, with a white catchlight and a slow drip.",
+    "summary": "Cards pass under water beads that refract and drip at the sides.",
+    "note": "Drag the row and watch a bead. The picture inside it shifts, and the highlight stays put."
   },
   {
     "id": "wave-preloader",
@@ -62,6 +182,30 @@ export const ITEMS: Item[] = [
     "lead": "A living ring of fire that follows the pointer. It is simulated, not animated, so the flames never repeat: they rise, swirl, leave trails and throw off embers, and buttons catch small flames on their edges.",
     "summary": "A cursor made of real, simulated fire.",
     "note": ""
+  },
+  {
+    "id": "water-cursor",
+    "num": "45",
+    "name": "Water Cursor",
+    "category": "Effects",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "A wet trail that follows the pointer. Droplets fall, ripples spread, and the glass card beads with blue light. It is simulated, so the splash changes with how fast you move.",
+    "summary": "A cursor of falling droplets and spreading ripples.",
+    "note": "Move slowly for ripples, then flick across the card for a splash."
+  },
+  {
+    "id": "ice-cursor",
+    "num": "46",
+    "name": "Ice Cursor",
+    "category": "Effects",
+    "status": "New",
+    "pro": false,
+    "copies": null,
+    "lead": "A cold cursor of tumbling crystals and frost. Shards scatter from the pointer, spin as they drift, and leave a pale mist on the glass. Nothing rises: the ice settles.",
+    "summary": "A cursor of spinning ice crystals and frost.",
+    "note": "Drag slowly and the crystals tumble. A fast move throws a wider fan of shards."
   },
   {
     "id": "web-loader",

@@ -2,17 +2,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import DotField, { type FieldState } from "./DotField";
 import FireButton from "./FireButton";
-import { useWaitlist } from "./Waitlist";
+import { REPO_URL } from "@/lib/site";
 
 const CELLS = [28, 22, 17, 13, 10];
-// Home spots for the six panels on wide screens: [x fraction of width, y fraction of hero height]
-const SPOTS: [number, number][] = [[0.146, 0.3], [0.854, 0.27], [0.107, 0.625], [0.89, 0.6], [0.299, 0.87], [0.704, 0.85]];
-const FACES = [1, 2, 3, 4, 5].map((i) => `/media/face${i}.jpg`);
+// Nine cards sit on the right. The copy owns the left, so these stay clear of it.
+const SPOTS: [number, number][] = [[0.58, 0.2], [0.8, 0.16], [0.64, 0.4], [0.86, 0.38], [0.56, 0.6], [0.74, 0.58], [0.9, 0.6], [0.62, 0.8], [0.84, 0.8]];
+const TONES = ["Quiet", "Warm", "Sharp"];
 
 type Body = { x: number; y: number; vx: number; vy: number; hx: number; hy: number; w: number; h: number; drag: null | { dx: number; dy: number }; el: HTMLDivElement };
 
 export default function Hero({ libraryRef }: { libraryRef: React.RefObject<HTMLDivElement | null> }) {
-  const { open } = useWaitlist();
   const field = useRef<FieldState>({ mode: 0, pull: 0.6, cell: CELLS[2], light: 0, pulseAt: -1, boxes: [] });
   const wrap = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLElement>(null);
@@ -26,8 +25,10 @@ export default function Hero({ libraryRef }: { libraryRef: React.RefObject<HTMLD
   const [dens, setDens] = useState(3);
   const [grav, setGrav] = useState(false);
   const [fresh, setFresh] = useState(true);
-  const [here, setHere] = useState(3);
   const [wide, setWide] = useState(true);
+  const [glow, setGlow] = useState(false);
+  const [tone, setTone] = useState(0);
+  const [copied, setCopied] = useState(false);
   const gravRef = useRef(false);
 
   // Live controls change the page
@@ -37,8 +38,8 @@ export default function Hero({ libraryRef }: { libraryRef: React.RefObject<HTMLD
   useEffect(() => { field.current.pull = pull / 100; }, [pull]);
   useEffect(() => { field.current.cell = CELLS[dens - 1]; }, [dens]);
   useEffect(() => { gravRef.current = grav; }, [grav]);
-  useEffect(() => { const t = setInterval(() => setHere((n) => Math.max(2, Math.min(6, n + (Math.random() < 0.5 ? -1 : 1)))), 9000); return () => clearInterval(t); }, []);
   const touched = () => setFresh(false);
+  const copyLink = () => { touched(); setCopied(true); window.setTimeout(() => setCopied(false), 1400); };
 
   // Hold to pulse
   const holdRaf = useRef(0);
@@ -145,22 +146,20 @@ export default function Hero({ libraryRef }: { libraryRef: React.RefObject<HTMLD
     <>
       <DotField state={field} />
       <div className="uph-wrap" ref={wrap}>
-        <section className="uph" ref={hero}>
+        <section className={`uph ${glow ? "uph--glow" : ""}`} data-tone={tone} ref={hero}>
           <div className="copy">
-            <h1>Interfaces you can <em>feel.</em></h1>
-            <p className="sub">Components built on shaders, springs and physics. Copy the code. Ship the feeling.</p>
+            <p className="kicker">React components</p>
+            <h1>Made to be taken apart.</h1>
+            <p className="sub">Open a component, change how it moves, and copy the file into your project. The same pieces build a site page or a daily dashboard.</p>
             <div className="cta">
-              <FireButton onClick={open}>Get early access</FireButton>
+              <FireButton href={REPO_URL}>Give a star on GitHub</FireButton>
               <button className="pill" onClick={() => libraryRef.current?.scrollIntoView({ behavior: "smooth" })}>Browse the library</button>
             </div>
-            <p className="proof" aria-label={`258 people on the waitlist, ${here} here now`}>
-              <span className="proof-list">
-                <span className="proof-faces" aria-hidden="true">{FACES.map((f) => (<i key={f}><img src={f} alt="" /></i>))}</span>
-                <span><b>258</b> <span data-p>people </span>on the waitlist</span>
-              </span>
-              <span className="proof-live"><i /><span><b key={here} className="tick">{here}</b> here now</span></span>
+            <p className="proof">
+              <span className="proof-people" aria-hidden="true"><i>NK</i><i>DP</i></span>
+              <span><span className="proof-line">A contribution of two people.</span><b>Nitin Kanish</b> and <b>Debugged Pro</b></span>
             </p>
-            <p className={`hint ${fresh ? "fresh" : ""}`}>Everything here is live. Try it.</p>
+            <p className={`hint ${fresh ? "fresh" : ""}`}>Drag a card. The spring catches it.</p>
           </div>
           <section className={`uph-live ${wide ? "" : "flow"}`} aria-label="Live controls for this page" onPointerDown={touched}>
             <div {...P(0)}>
@@ -195,6 +194,20 @@ export default function Hero({ libraryRef }: { libraryRef: React.RefObject<HTMLD
             <div {...P(5)}>
               <div className="grip">Switch</div>
               <div className="wrow"><span>Gravity</span><button className="wsw" role="switch" aria-checked={grav} aria-label="Gravity" onClick={() => setGrav((v) => !v)} /></div>
+            </div>
+            <div {...P(6)}>
+              <div className="grip">Checkbox</div>
+              <label className="wcheck"><input type="checkbox" checked={glow} onChange={(e) => setGlow(e.target.checked)} /><span>Glow</span></label>
+            </div>
+            <div {...P(7)}>
+              <div className="grip">Tabs</div>
+              <div className="wtabs" role="tablist" aria-label="Card shape">
+                {TONES.map((t, i) => (<button key={t} type="button" role="tab" aria-selected={tone === i} onClick={() => setTone(i)}>{t}</button>))}
+              </div>
+            </div>
+            <div {...P(8)}>
+              <div className="grip">Toast</div>
+              <button type="button" className={`wtoast ${copied ? "on" : ""}`} onClick={copyLink}>{copied ? "Copied" : "Copy link"}</button>
             </div>
           </section>
         </section>

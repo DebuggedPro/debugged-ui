@@ -294,7 +294,7 @@
 .d-lg { display: grid; justify-items: center; gap: 14px; }
 .d-lg__frame { position: relative; width: 224px; aspect-ratio: 1; border-radius: 16px; overflow: hidden; touch-action: pan-y; user-select: none; cursor: grab; }
 .d-lg.page .d-lg__frame { width: min(370px, 70vw); border-radius: 28px; box-shadow: 0 30px 70px -30px rgb(0 0 0 / .9); }
-.d-lg__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.d-lg__img, .d-lg__fx { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .d-lg__shade { position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgb(0 0 0 / .45)); pointer-events: none; }
 .d-lg__drop { position: absolute; width: 74px; height: 74px; translate: -50% -50%; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .55), inset 0 8px 16px rgb(255 255 255 / .22), inset 0 -6px 12px rgb(0 0 0 / .12), 0 8px 18px rgb(0 0 0 / .15);
   -webkit-backdrop-filter: blur(1px) brightness(1.08) saturate(1.3); backdrop-filter: blur(1px) brightness(1.08) saturate(1.3); pointer-events: none; }
@@ -353,6 +353,13 @@
 .d-fire__glass { position: relative; z-index: 1; width: 170px; padding: 14px; border-radius: 12px; background: rgb(255 255 255 / .1); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .15); font: 500 11px/1.4 var(--font-sans); }
 .d-fire__glass b { display: block; font-size: 11.5px; margin-bottom: 8px; } .d-fire__glass p { margin: 0 0 10px; font-size: 6.5px; color: var(--ink2); }
 .d-fire__glass .d-row { justify-content: flex-start; gap: 4px; } .d-fire__glass .d-btn { height: 22px; padding: 0 10px; font-size: 7px; }
+.d-water, .d-ice { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.card-prev .d-water, .card-prev .d-ice { position: absolute; inset: 0; }
+.d-water canvas, .d-ice canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.d-water__btn, .d-ice__btn { position: relative; z-index: 1; height: 34px; }
+.d-water__glass, .d-ice__glass { position: relative; z-index: 1; width: 170px; padding: 14px; border-radius: 12px; background: rgb(255 255 255 / .1); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .15); font: 500 11px/1.4 var(--font-sans); }
+.d-water__glass b, .d-ice__glass b { display: block; font-size: 11.5px; margin-bottom: 8px; }
+.d-water__glass p, .d-ice__glass p { margin: 0; font-size: 6.5px; color: var(--ink2); }
 
 /* Web loader */
 .d-web { display: block; }

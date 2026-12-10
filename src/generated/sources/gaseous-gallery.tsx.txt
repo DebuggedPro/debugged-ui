@@ -1,0 +1,333 @@
+"use client";
+/**
+ * GaseousGalleryPage — copied from DUI.
+ * Paste this into a React component file. It needs react and framer-motion (npm i framer-motion).
+ * The styles are inside the file, so there is nothing else to import.
+ * The pictures load from /media and /glass: put your own images there or change the paths.
+ */
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+
+const VARIANTS = ["filled", "bordered"] as const;
+
+type Variant = (typeof VARIANTS)[number];
+
+/** Settings from the sidebar (name -> value). Demos read them with useOpt. */
+type Opts = Record<string, string | number>;
+
+const OptsCtx = createContext<Opts>({});
+
+/** When set, Pair shows only this look (used by the copied code). */
+const VariantCtx = createContext<Variant | null>(null);
+
+function useOpt<T extends string | number>(name: string, fallback: T): T {
+  const o = useContext(OptsCtx);
+  const v = o[name];
+  if (v === undefined || v === "") return fallback;
+  return (typeof fallback === "number" ? Number(v) : v) as T;
+}
+
+/** Shape and colour settings become CSS variables on the stage. */
+function optsToVars(o: Opts): Record<string, string> {
+  const s: Record<string, string> = {};
+  if (o["Ends"] === "Rounded") s["--ui-r"] = (typeof o["Corners"] === "number" && o["Corners"] < 28 ? o["Corners"] : 12) + "px";
+  else if (typeof o["Corners"] === "number" && o["Corners"] < 28) s["--ui-r"] = o["Corners"] + "px";
+  if (typeof o["Height"] === "number" && o["Height"] !== 44) s["--ui-h-md"] = Math.max(24, o["Height"]) + "px";
+  if (typeof o["Outline"] === "number" && o["Outline"] !== 1) s["--ui-border"] = Math.min(6, o["Outline"]) + "px";
+  if (typeof o["Animation speed"] === "number") s["--ui-speed"] = String(o["Animation speed"]);
+  if (o["Size"] === "S") s["--ui-scale"] = "0.86"; else if (o["Size"] === "L") s["--ui-scale"] = "1.16";
+  if (o["Colour"]) { s["--ui-accent"] = String(o["Colour"]); s["--ui-on"] = o["Colour"] === "#F5B800" ? "#1D1D1F" : "#FFFFFF"; }
+  if (o["Font"] && o["Font"] !== "Manrope" && o["Font"] !== "Your site's font") s["--ui-font"] = `"${o["Font"]}", var(--font-sans)`;
+  return s;
+}
+
+/* Five galleries in the liquid-gallery frame. Each one changes picture a different way:
+   a hard slab, a cloud of gas, a rising vapor, a woven texture, or beads of moisture. */
+
+type Matter = "solid" | "gaseous" | "vapor" | "texture" | "moisture";
+
+type Shot = {
+  ctx: CanvasRenderingContext2D; w: number; h: number; t: number; p: number; dir: 1 | -1;
+  px: number; py: number; tune: number; a: CanvasImageSource; b: CanvasImageSource | null;
+};
+
+function cover(ctx: CanvasRenderingContext2D, img: CanvasImageSource, w: number, h: number, ox = 0, oy = 0) {
+  const iw = (img as HTMLImageElement).naturalWidth || w;
+  const ih = (img as HTMLImageElement).naturalHeight || h;
+  const ir = iw / ih, r = w / h;
+  let dw = w, dh = h;
+  if (ir > r) dw = h * ir; else dh = w / ir;
+  ctx.drawImage(img, (w - dw) / 2 + ox, (h - dh) / 2 + oy, dw, dh);
+}
+
+function drawGaseous(s: Shot) {
+  const { ctx, w, h, t, p, tune, a, b, px } = s;
+  if (b && p > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, p * 1.15); ctx.filter = `blur(${(1 - p) * 16}px)`; cover(ctx, b, w, h); ctx.filter = "none"; ctx.restore(); }
+  ctx.save();
+  ctx.globalAlpha = 1 - p * 0.92;
+  cover(ctx, a, w, h);
+  ctx.restore();
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  const n = 16;
+  for (let i = 0; i < n; i++) {
+    const ang = t * 0.35 + i * 1.7;
+    const rise = ((t * (18 + tune * 10) + i * 37) % (h + 80)) / (h + 80);
+    const x = (px >= 0 && i % 3 === 0 ? px * w : w * (0.15 + 0.7 * ((i * 0.37) % 1))) + Math.sin(ang) * 24;
+    const y = h * (1.05 - rise);
+    const rad = (28 + (i % 5) * 16) * (0.7 + tune * 0.45) * (0.55 + p);
+    const g = ctx.createRadialGradient(x, y, rad * 0.2, x, y, rad);
+    g.addColorStop(0, "rgba(0,0,0,.55)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, 7);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 8; i++) {
+    const y = h - ((t * 22 + i * 48) % (h + 40));
+    const x = (i / 7) * w + Math.sin(t + i) * 16;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 36 * tune);
+    g.addColorStop(0, "rgba(210,220,235,.18)");
+    g.addColorStop(1, "rgba(210,220,235,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, 36 * tune, 0, 7);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+const PLACES = ["Unsplash", "Unsplash", "Bali"];
+
+function GalleryStage({ mode = "page", matter, draw, tune }: { mode?: "card" | "page"; matter: Matter; draw: (s: Shot) => void; tune: number }) {
+  const shape = useOpt<string>("Shape", "Square");
+  const radius = useOpt("Rounded corners", 28);
+  const everyOpt = useOpt("Plays by itself every", 0);
+  const srcs = [useOpt("Picture 1", "/media/highland.jpg"), useOpt("Picture 2", "/media/alpine.jpg"), useOpt("Picture 3", "/media/bali.jpg")];
+  const titles = [useOpt("Title 1", "Above the Clouds"), useOpt("Title 2", "High Peaks"), useOpt("Title 3", "Lake Temple")];
+  const box = useRef<HTMLDivElement>(null);
+  const cv = useRef<HTMLCanvasElement>(null);
+  const run = useRef({ i: mode === "card" ? 1 : 0, next: null as number | null, p: 1, dir: 1 as 1 | -1, px: -1, py: -1 });
+  const imgs = useRef<(HTMLImageElement | null)[]>([null, null, null]);
+  const tuneRef = useRef(tune);
+  const drawRef = useRef(draw);
+  tuneRef.current = tune;
+  drawRef.current = draw;
+  const [shown, setShown] = useState(run.current.i);
+  const [incoming, setIncoming] = useState<number | null>(null);
+  const every = mode === "card" ? 3.2 : everyOpt;
+  const W = shape === "Wide" ? 640 : shape === "Portrait" ? 420 : 520;
+  const H = shape === "Wide" ? 400 : 520;
+
+  useEffect(() => {
+    let drop = false;
+    srcs.forEach((src, i) => {
+      const im = new Image();
+      im.onload = () => { if (!drop) imgs.current[i] = im; };
+      im.src = src;
+    });
+    return () => { drop = true; };
+    // srcs is a fresh array each render; the joined key is the dependency that matters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [srcs[0], srcs[1], srcs[2]]);
+
+  useEffect(() => {
+    const c = cv.current;
+    const root = box.current;
+    if (!c || !root) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    let raf = 0, last = performance.now();
+    const go = (dir: 1 | -1) => {
+      const r = run.current;
+      if (r.next !== null && r.p < 0.98) return;
+      r.dir = dir;
+      r.next = (r.i + dir + 3) % 3;
+      r.p = 0;
+      setIncoming(r.next);
+    };
+    root.dataset.go = "1";
+    (root as HTMLDivElement & { __go?: (d: 1 | -1) => void }).__go = go;
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const r = run.current;
+      const a = imgs.current[r.i];
+      if (r.next !== null) {
+        const rate = matter === "solid" ? 1.5 : matter === "gaseous" ? 0.85 : matter === "moisture" ? 1.05 : 1.2;
+        r.p += (1 - r.p) * (1 - Math.exp(-dt * 5 * rate * (0.65 + tuneRef.current * 0.35)));
+        if (r.p > 0.985) {
+          r.i = r.next;
+          r.next = null;
+          r.p = 1;
+          setShown(r.i);
+          setIncoming(null);
+        }
+      }
+      const w = root.clientWidth, h = root.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (w && h) {
+        if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        if (a && a.naturalWidth) {
+          const b = r.next !== null ? imgs.current[r.next] : null;
+          drawRef.current({ ctx, w, h, t: now / 1000, p: r.next !== null ? r.p : 0, dir: r.dir, px: r.px, py: r.py, tune: tuneRef.current, a, b: b && b.naturalWidth ? b : null });
+          const g = ctx.createLinearGradient(0, h * 0.55, 0, h);
+          g.addColorStop(0, "rgba(0,0,0,0)");
+          g.addColorStop(1, "rgba(0,0,0,.5)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, h * 0.55, w, h * 0.45);
+        }
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [matter]);
+
+  useEffect(() => {
+    if (!every) return;
+    const id = window.setInterval(() => {
+      const root = box.current as (HTMLDivElement & { __go?: (d: 1 | -1) => void }) | null;
+      root?.__go?.(1);
+    }, every * 1000);
+    return () => window.clearInterval(id);
+  }, [every]);
+
+  const go = (dir: 1 | -1) => (box.current as HTMLDivElement & { __go?: (d: 1 | -1) => void } | null)?.__go?.(dir);
+  const at = incoming ?? shown;
+  const title = (
+    <span className={mode === "card" ? "" : "p-lg__t"}><b>{titles[at]}</b><span>{PLACES[at]}</span></span>
+  );
+  const dots = (
+    <span className={mode === "card" ? "d-lg__dots" : "p-lg__dots"}>
+      {titles.map((name, n) => (
+        <button key={name} type="button" aria-label={`Show ${name}`} className={n === at ? "on" : ""} aria-current={n === at ? "true" : undefined} onClick={() => n !== run.current.i && go(n > run.current.i ? 1 : -1)}>
+          {mode === "page" && <i style={{ width: n === at ? 16 : 5 }} />}
+        </button>
+      ))}
+    </span>
+  );
+  const move = (e: React.PointerEvent) => {
+    const r = box.current!.getBoundingClientRect();
+    run.current.px = (e.clientX - r.left) / r.width;
+    run.current.py = (e.clientY - r.top) / r.height;
+    const drag = (e.currentTarget as HTMLElement).dataset.dx;
+    if (drag && Math.abs(e.clientX - Number(drag)) > 48) {
+      go(e.clientX < Number(drag) ? 1 : -1);
+      delete (e.currentTarget as HTMLElement).dataset.dx;
+    }
+  };
+
+  if (mode === "card") {
+    return (
+      <div className="d-lg card" data-matter={matter}>
+        <div className="d-lg__frame" ref={box}
+          onPointerMove={move}
+          onPointerLeave={() => { run.current.px = -1; run.current.py = -1; }}
+          onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button")) return; e.currentTarget.dataset.dx = String(e.clientX); }}
+          onPointerUp={(e) => { delete e.currentTarget.dataset.dx; }}>
+          <canvas ref={cv} className="d-lg__fx" aria-hidden="true" />
+          <div className="d-lg__cap">{title}</div>
+          {dots}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-lg" data-matter={matter} ref={box} style={{ width: W, height: H, borderRadius: radius }}
+      onPointerMove={move}
+      onPointerLeave={() => { run.current.px = -1; run.current.py = -1; }}
+      onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button")) return; e.currentTarget.dataset.dx = String(e.clientX); }}
+      onPointerUp={(e) => { delete e.currentTarget.dataset.dx; }}>
+      <canvas ref={cv} className="p-lg__fx" aria-hidden="true" />
+      <div className="p-lg__cap">{title}{dots}</div>
+      <button type="button" className="p-lg__nav l" aria-label="Previous picture" onClick={() => go(-1)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg></button>
+      <button type="button" className="p-lg__nav r" aria-label="Next picture" onClick={() => go(1)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg></button>
+    </div>
+  );
+}
+
+function GaseousGalleryPage() { return <GalleryStage matter="gaseous" draw={drawGaseous} tune={useOpt("How thick the gas is", 1)} />; }
+
+const STYLES = `.up-stage { --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; min-height: 560px; padding: 32px; border-radius: 18px; background: #0D0D0F; overflow: hidden; }
+.up-stage *, .up-stage *::before, .up-stage *::after { box-sizing: border-box; }
+.up-stage .d-pair { display: flex; gap: 56px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.up-stage .d-pair--stack { flex-direction: column; gap: 40px; }
+.up-stage .d-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.up-stage .d-tag { font: 500 11px/1 var(--font-sans); color: var(--ink2); }
+.up-stage .d-col { transition: opacity .3s; }
+.up-stage { position: relative; --ink: #F5F5F7; --ink2: #A1A1A6; --dark: #1D1D1F; --fill: var(--ui-accent, #F5F5F7); --on: var(--ui-on, #1D1D1F);
+  --soft: rgb(245 245 247 / .11); --soft2: rgb(245 245 247 / .17); --edge: #86868B; --hair: #424245;
+  --e1: cubic-bezier(.2, .7, .2, 1); --bounce: cubic-bezier(.3, 1.35, .5, 1); --t: calc(.22s / var(--ui-speed, 1));
+  --r: var(--ui-r, 999px); --h: var(--ui-h-md, 44px); --bw: var(--ui-border, 1px);
+  color: var(--ink); font-family: var(--ui-font, var(--font-sans)); letter-spacing: -.01em; }
+.up-stage .d-pair { gap: 64px 48px; align-items: flex-start; zoom: var(--ui-scale, 1); }
+.up-stage .d-pair--one { gap: 0; }
+.up-stage .d-col { gap: 16px; }
+.up-stage .d-tag { font: 500 12px/1 var(--font-sans); color: var(--ink2); letter-spacing: 0; }
+.up-stage .p-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.up-stage .p-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.up-stage button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.up-stage input { font: inherit; color: inherit; }
+.up-stage svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-stage .p-lit { position: relative; isolation: isolate; }
+.up-stage .p-lit::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: var(--hov, 0); transition: opacity .3s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * .55)), transparent 70%); mix-blend-mode: soft-light; }
+.up-stage .filled.p-lit::after { background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / calc(var(--lit, .35) * 1.4)), transparent 70%); mix-blend-mode: overlay; }
+.up-stage .p-spin { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: p-spin .7s linear infinite; }
+@keyframes p-spin { to { rotate: 360deg; } }
+@media (max-width: 1100px) {
+  .up-stage .p-lg { max-width: 100%; }
+}
+@media (max-width: 809px) {
+  .up-stage .d-pair { flex-direction: column; align-items: center; gap: 36px; }
+  .up-stage { grid-template-columns: minmax(0, 1fr); }
+  .up-stage > .stage-in { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .up-stage .d-pair, .up-stage .d-col { width: 100%; min-width: 0; }
+}
+.up-stage .p-lg { position: relative; max-width: 100%; overflow: hidden; background: #111; color: #fff; user-select: none; touch-action: pan-y;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 14px 30px -10px rgb(0 0 0 / .22), 0 40px 80px -30px rgb(0 0 0 / .5); }
+.up-stage .p-lg__fx { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.up-stage .p-lg__fx { z-index: 1; pointer-events: none; }
+.up-stage .p-lg__cap { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 64px 24px 22px; background: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / .5)); pointer-events: none; }
+.up-stage .p-lg__t { display: flex; flex-direction: column; gap: 4px; }
+.up-stage .p-lg__t b { font: 700 26px/1.1 var(--font-sans); letter-spacing: -.03em; }
+.up-stage .p-lg__t span { font: 500 13.5px/1.3 var(--font-sans); opacity: .9; }
+.up-stage .p-lg__dots { display: flex; gap: 2px; pointer-events: auto; }
+.up-stage .p-lg__dots button { display: grid; place-items: center; height: 20px; padding: 0 3px; }
+.up-stage .p-lg__dots i { display: block; height: 5px; border-radius: 5px; background: #fff; }
+.up-stage .p-lg__nav { position: absolute; z-index: 4; top: 50%; margin-top: -22px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: rgb(255 255 255 / .18); backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28), 0 6px 16px -6px rgb(0 0 0 / .4); opacity: 0; transition: opacity .25s ease, transform .4s var(--e1), background-color .2s ease; }
+.up-stage .p-lg__nav.l { left: 8px; transform: translateX(-6px); } .up-stage .p-lg__nav.r { right: 8px; transform: translateX(6px); }
+.up-stage .p-lg__nav:focus-visible { opacity: 1; transform: none; }
+.up-stage .p-lg__nav:hover { background: rgb(255 255 255 / .28); }
+.up-stage .p-lg__nav svg { width: 16px; height: 16px; stroke-width: 2; }
+
+@media (max-width: 809px) {
+  .up-stage .p-lg { width: 100% !important; height: auto !important; aspect-ratio: 1; }
+}`;
+
+/** Drop-in component. The "Copy as" look and the settings you chose on the page are baked in below;
+ *  pass `variant` ("filled" or "bordered") or `opts` (setting name -> value) to override them. */
+export default function GaseousGalleryPageComponent({ variant = VARIANT, opts }: { variant?: Variant | null; opts?: Opts } = {}) {
+  const o: Opts = { ...OPTS, ...opts };
+  return (
+    <div className="up-stage" style={optsToVars(o) as React.CSSProperties}>
+      <style>{STYLES}</style>
+      <OptsCtx.Provider value={o}>
+        <VariantCtx.Provider value={variant}>
+          <GaseousGalleryPage />
+        </VariantCtx.Provider>
+      </OptsCtx.Provider>
+    </div>
+  );
+}
+
+const VARIANT: Variant | null = /*@VARIANT*/null;
+const OPTS: Opts = /*@OPTS*/{};
